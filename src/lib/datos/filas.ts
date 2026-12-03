@@ -140,3 +140,43 @@ export function calcularFila(
     aproximada: resultado.aproximada,
   };
 }
+
+/** Lo que necesita la ficha de una acción: se envía al navegador, así que va lo justo. */
+export type FilaFicha = Pick<
+  FilaVariacion,
+  | "ticker"
+  | "simbolo"
+  | "bolsa"
+  | "nombre"
+  | "sector"
+  | "precio"
+  | "variacion"
+  | "aproximada"
+  | "motivo"
+  | "sorpresa"
+  | "capitalizacion"
+  | "pu"
+  | "dividendYield"
+  | "minimo52"
+  | "maximo52"
+>;
+
+export function paraFicha(f: FilaVariacion): FilaFicha {
+  return {
+    ticker: f.ticker,
+    simbolo: f.simbolo,
+    bolsa: f.bolsa,
+    nombre: f.nombre,
+    sector: f.sector,
+    precio: f.precio,
+    variacion: f.variacion,
+    aproximada: f.aproximada,
+    motivo: f.motivo,
+    sorpresa: f.sorpresa,
+    capitalizacion: f.capitalizacion,
+    pu: f.pu,
+    dividendYield: f.dividendYield,
+    minimo52: f.minimo52,
+    maximo52: f.maximo52,
+  };
+}

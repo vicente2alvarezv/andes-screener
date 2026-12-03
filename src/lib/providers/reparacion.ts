@@ -100,3 +100,17 @@ export function repararSerieDiaria(
   });
   return { sesiones: resultado, reparadas };
 }
+
+/**
+ * Cierre de las monedas: el último precio del día según las barras horarias. La serie diaria de Yahoo
+ * se aleja más del dólar observado (error típico 0,44 % contra 0,24 %; peor caso 3,5 % contra 1,2 %).
+ */
+export function usarCierreIntradia(
+  sesiones: readonly Sesion[],
+  intradia: ReadonlyMap<string, ResumenIntradia>,
+): Sesion[] {
+  return sesiones.map((s) => {
+    const cierre = intradia.get(s.fecha)?.cierre;
+    return cierre ? { ...s, cierre, cierreAjustado: cierre } : s;
+  });
+}

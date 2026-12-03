@@ -17,6 +17,8 @@ interface ControlSegmentadoProps {
   etiqueta: string;
   /** Mantener la posición de scroll al cambiar de opción. */
   conservarScroll?: boolean;
+  /** Opción activa con el color de marca y las demás en texto pleno: para el menú principal. */
+  destacado?: boolean;
   className?: string;
   classNameOpcion?: string;
 }
@@ -31,6 +33,7 @@ export function ControlSegmentado({
   activo,
   etiqueta,
   conservarScroll = false,
+  destacado = false,
   className,
   classNameOpcion,
 }: ControlSegmentadoProps) {
@@ -39,13 +42,17 @@ export function ControlSegmentado({
   return (
     <nav aria-label={etiqueta} className={cn("shrink-0", className)}>
       <ul
-        className="relative grid rounded-lg border border-border bg-surface p-0.5"
+        className={cn(
+          "relative grid rounded-lg border p-0.5",
+          destacado ? "border-border-strong bg-surface-2" : "border-border bg-surface",
+        )}
         style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}
       >
         <li
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md border border-border-strong bg-surface-3 shadow-[0_1px_2px_oklch(0_0_0/0.25)] transition-[transform,opacity] duration-200 ease-suave",
+            "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md shadow-[0_1px_2px_oklch(0_0_0/0.25)] transition-[transform,opacity] duration-200 ease-suave",
+            destacado ? "bg-primary" : "border border-border-strong bg-surface-3",
             indiceActivo === -1 && "opacity-0",
           )}
           style={{
@@ -65,6 +72,10 @@ export function ControlSegmentado({
                 className={cn(
                   "flex h-9 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-text-muted transition-colors duration-150 hover:text-text sm:h-7",
                   esActiva && "text-text",
+                  destacado &&
+                    (esActiva
+                      ? "text-primary-foreground hover:text-primary-foreground"
+                      : "text-text"),
                   classNameOpcion,
                 )}
               >

@@ -41,7 +41,7 @@
   --heat-sin-dato: oklch(0.24 0.012 255);
 
   --radius: 0.5rem;
-  --header-height: 3.5rem;
+  --header-height: 3.75rem;
 
   /* Puente hacia los nombres que usan los componentes de shadcn/ui. */
   --background: var(--bg);

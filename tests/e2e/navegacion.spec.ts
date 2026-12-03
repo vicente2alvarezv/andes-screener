@@ -18,10 +18,9 @@ test("la raíz lleva a Chile la primera vez", async ({ page }) => {
 
 test("la raíz recuerda el último mercado visitado", async ({ page }) => {
   await page.goto("/internacional");
-  await expect(selectorMercado(page).getByRole("link", { name: /EE\.UU\./ })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(
+    selectorMercado(page).getByRole("link", { name: /EE\.UU\.|Estados Unidos/ }),
+  ).toHaveAttribute("aria-current", "page");
   await page.goto("/");
   await expect(page).toHaveURL(/\/internacional$/);
 });
@@ -34,7 +33,7 @@ test("cambiar de mercado con un clic conserva el periodo", async ({ page }) => {
   );
 
   await selectorMercado(page)
-    .getByRole("link", { name: /EE\.UU\./ })
+    .getByRole("link", { name: /EE\.UU\.|Estados Unidos/ })
     .click();
   await expect(page).toHaveURL(/\/internacional\?periodo=1M$/);
   await expect(
@@ -76,7 +75,7 @@ test("el tema claro se recuerda al recargar", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
-for (const ruta of ["/chile", "/internacional", "/acerca"]) {
+for (const ruta of ["/chile", "/internacional", "/futuros", "/acerca"]) {
   test(`${ruta} no tiene desplazamiento horizontal`, async ({ page }) => {
     await page.goto(ruta);
     await sinScrollHorizontal(page);

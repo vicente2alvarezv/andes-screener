@@ -30,7 +30,7 @@ export const MERCADOS: Record<MercadoId, Mercado> = {
   },
   internacional: {
     id: "internacional",
-    nombre: "EE.UU.",
+    nombre: "Estados Unidos",
     titulo: "Mercado de Estados Unidos",
     ruta: "/internacional",
     moneda: "USD",
@@ -40,6 +40,17 @@ export const MERCADOS: Record<MercadoId, Mercado> = {
     atajo: "i",
   },
 };
+
+/** Sección de futuros: va en el mismo menú, pero no es un mercado con su universo de acciones. */
+export const FUTUROS = {
+  id: "futuros",
+  nombre: "Futuros",
+  titulo: "Futuros de Estados Unidos",
+  ruta: "/futuros",
+  atajo: "f",
+} as const;
+
+export type SeccionId = MercadoId | typeof FUTUROS.id;
 
 export const MERCADO_POR_DEFECTO: MercadoId = "chile";
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { esCampoEditable, mercadoDesdeAtajo } from "@/lib/atajos";
+import { esCampoEditable, seccionDesdeAtajo } from "@/lib/atajos";
 
 function evento(
   key: string,
@@ -20,34 +20,35 @@ function evento(
   };
 }
 
-describe("mercadoDesdeAtajo", () => {
-  it("C lleva a Chile e I a Internacional, en minúscula o mayúscula", () => {
-    expect(mercadoDesdeAtajo(evento("c"))).toBe("chile");
-    expect(mercadoDesdeAtajo(evento("i"))).toBe("internacional");
-    expect(mercadoDesdeAtajo(evento("C"))).toBe("chile");
+describe("seccionDesdeAtajo", () => {
+  it("C lleva a Chile, I a Estados Unidos y F a Futuros, en minúscula o mayúscula", () => {
+    expect(seccionDesdeAtajo(evento("c"))).toBe("chile");
+    expect(seccionDesdeAtajo(evento("i"))).toBe("internacional");
+    expect(seccionDesdeAtajo(evento("f"))).toBe("futuros");
+    expect(seccionDesdeAtajo(evento("C"))).toBe("chile");
   });
 
   it("ignora otras teclas", () => {
-    expect(mercadoDesdeAtajo(evento("x"))).toBeNull();
-    expect(mercadoDesdeAtajo(evento("Enter"))).toBeNull();
+    expect(seccionDesdeAtajo(evento("x"))).toBeNull();
+    expect(seccionDesdeAtajo(evento("Enter"))).toBeNull();
   });
 
   it("no pisa atajos del navegador ni del sistema", () => {
-    expect(mercadoDesdeAtajo(evento("c", { ctrlKey: true }))).toBeNull();
-    expect(mercadoDesdeAtajo(evento("i", { metaKey: true }))).toBeNull();
-    expect(mercadoDesdeAtajo(evento("c", { altKey: true }))).toBeNull();
-    expect(mercadoDesdeAtajo(evento("C", { shiftKey: true }))).toBeNull();
+    expect(seccionDesdeAtajo(evento("c", { ctrlKey: true }))).toBeNull();
+    expect(seccionDesdeAtajo(evento("i", { metaKey: true }))).toBeNull();
+    expect(seccionDesdeAtajo(evento("c", { altKey: true }))).toBeNull();
+    expect(seccionDesdeAtajo(evento("C", { shiftKey: true }))).toBeNull();
   });
 
   it("ignora teclas repetidas al mantener presionado", () => {
-    expect(mercadoDesdeAtajo(evento("c", { repeat: true }))).toBeNull();
+    expect(seccionDesdeAtajo(evento("c", { repeat: true }))).toBeNull();
   });
 
   it("no se activa mientras la persona escribe", () => {
     const input = document.createElement("input");
     const textarea = document.createElement("textarea");
-    expect(mercadoDesdeAtajo(evento("c", {}, input))).toBeNull();
-    expect(mercadoDesdeAtajo(evento("i", {}, textarea))).toBeNull();
+    expect(seccionDesdeAtajo(evento("c", {}, input))).toBeNull();
+    expect(seccionDesdeAtajo(evento("i", {}, textarea))).toBeNull();
   });
 });
 

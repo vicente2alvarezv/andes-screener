@@ -183,6 +183,21 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - El SII publica con uno o dos días de desfase: el último punto es el precio de mercado y se rotula.
 - El texto describe (máximo, mínimo, promedio, movimiento típico, cobre y DXY); no proyecta.
 
+### D33 · Variación de 1 día contra el cierre anterior de la cotización
+
+- La serie diaria de Yahoo trae cierres malos en monedas y futuros: el 3 dic 2026 el cobre salía
+  +1,68 % (real +0,22 %) y el dólar +0,22 % (real +0,86 %). En 1D, los indicadores usan el cierre
+  anterior de la cotización; en los demás periodos, las monedas usan el último precio horario del día.
+- Pendiente: los futuros en 1S o más siguen con la serie diaria, que puede diferir 1 a 2 %.
+
+### D34 · Futuros y menú principal
+
+- `/futuros` es una sección del menú, no un mercado: índices y materias primas, más las acciones de
+  EE.UU. que se transan antes de abrir o después de cerrar. El texto explica qué es un futuro y que no
+  asegura cómo abrirá la bolsa.
+- El menú usa el color de marca en la opción activa, con banderas y nombres completos. En celular ocupa
+  su propia fila a todo el ancho y queda fijo al bajar.
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

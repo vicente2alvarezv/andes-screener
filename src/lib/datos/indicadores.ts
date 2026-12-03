@@ -44,11 +44,17 @@ function horaDelDia(serie: SerieDiaria, fecha: string): string | null {
   return fechaEnZona(segundos, serie.zonaHoraria) === fecha ? hora : null;
 }
 
-/** Arma la tarjeta de un indicador con su variación en el periodo. Función pura. */
+/**
+ * Arma la tarjeta de un indicador con su variación en el periodo. Función pura.
+ *
+ * En 1D manda `cierreAnterior` (de la cotización): la serie diaria de Yahoo trae cierres malos en
+ * monedas y futuros. El 3 dic 2026 daba cobre +1,68 % (real +0,22 %) y dólar +0,22 % (real +0,86 %).
+ */
 export function calcularIndicador(
   definicion: Indicador,
   serie: SerieDiaria | null,
   periodo: Periodo,
+  cierreAnterior: number | null = null,
 ): TarjetaIndicador {
   const base = {
     codigo: definicion.codigo,
@@ -84,7 +90,8 @@ export function calcularIndicador(
   const tramoGrafico =
     periodo === "1D" ? { indiceBase: Math.max(0, n - 22), indiceFin: n - 1 } : null;
   const esTasa = definicion.unidad === "tasa";
-  return {
+  const deCotizacion = periodo === "1D" && cierreAnterior ? cierreAnterior : null;
+  const tarjeta: TarjetaIndicador = {
     ...base,
     valor: ultima.cierre,
     fecha: ultima.fecha,
@@ -101,5 +108,13 @@ export function calcularIndicador(
         ? trayectoriaDeTramo(serie.sesiones, resultado.tramo)
         : null,
     motivo: resultado.ok ? null : (MOTIVOS[resultado.motivo] ?? "Sin datos"),
+  };
+  if (!deCotizacion) return tarjeta;
+  return {
+    ...tarjeta,
+    variacion: esTasa ? null : ultima.cierre / deCotizacion - 1,
+    cambioPuntosBase: esTasa ? Math.round((ultima.cierre - deCotizacion) * 100) : null,
+    aproximada: false,
+    motivo: null,
   };
 }

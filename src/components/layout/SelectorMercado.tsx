@@ -2,59 +2,72 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
-import { MERCADO_IDS, MERCADOS, mercadoDesdeRuta, type MercadoId } from "@/config/mercados";
+import {
+  FUTUROS,
+  MERCADO_IDS,
+  MERCADOS,
+  mercadoDesdeRuta,
+  type SeccionId,
+} from "@/config/mercados";
 import { COOKIE_MERCADO } from "@/config/site";
 import { ControlSegmentado, type OpcionSegmento } from "@/components/ui/control-segmentado";
 import { IconoMercado } from "@/components/layout/IconoMercado";
-import { hrefMercado, type ParamsLectura } from "@/lib/url-state";
+import { hrefSeccion, type ParamsLectura } from "@/lib/url-state";
 
 const UN_ANO_EN_SEGUNDOS = 60 * 60 * 24 * 365;
 
+const SECCIONES = [...MERCADO_IDS.map((id) => MERCADOS[id]), FUTUROS];
+
 function opcionesMercado(params: ParamsLectura | null): OpcionSegmento[] {
-  return MERCADO_IDS.map((id) => ({
+  return SECCIONES.map(({ id, nombre, titulo, atajo }) => ({
     id,
-    href: hrefMercado(id, params),
-    titulo: `${MERCADOS[id].titulo} (atajo: ${MERCADOS[id].atajo.toUpperCase()})`,
+    href: hrefSeccion(id, params),
+    titulo: `${titulo} (atajo: ${atajo.toUpperCase()})`,
     contenido: (
       <>
         {/* En pantallas de 320 px no caben ícono y texto: el texto basta. */}
         <IconoMercado mercado={id} className="max-[359px]:hidden" />
-        <span>{MERCADOS[id].nombre}</span>
-        <kbd
-          aria-hidden="true"
-          className="ml-0.5 hidden rounded border border-border px-1 text-2xs leading-4 text-text-subtle lg:inline"
-        >
-          {MERCADOS[id].atajo.toUpperCase()}
-        </kbd>
+        {id === "internacional" ? (
+          <>
+            <span className="sm:hidden">EE.UU.</span>
+            <span className="hidden sm:inline">{nombre}</span>
+          </>
+        ) : (
+          <span>{nombre}</span>
+        )}
       </>
     ),
   }));
 }
 
-function Selector({ activo, params }: { activo: MercadoId | null; params: ParamsLectura | null }) {
+function Selector({ activo, params }: { activo: SeccionId | null; params: ParamsLectura | null }) {
   return (
     <ControlSegmentado
       etiqueta="Mercado"
       opciones={opcionesMercado(params)}
       activo={activo}
-      classNameOpcion="px-2 text-xs sm:px-3 sm:text-sm"
+      destacado
+      className="w-full md:w-auto"
+      classNameOpcion="h-11 gap-2 px-2 text-md font-semibold sm:h-11 md:h-10 md:px-5"
     />
   );
 }
 
-function SelectorConParametros({ activo }: { activo: MercadoId | null }) {
+function SelectorConParametros({ activo }: { activo: SeccionId | null }) {
   // useSearchParams obliga a un límite de Suspense: fuera de él, el periodo se perdería al prerenderizar.
   return <Selector activo={activo} params={useSearchParams()} />;
 }
 
-/** Selector Chile | Internacional. Conserva el periodo elegido al cambiar de mercado. */
+/** Menú principal: Chile, Estados Unidos o Futuros. Conserva el periodo al cambiar de mercado. */
 export function SelectorMercado() {
-  const activo = mercadoDesdeRuta(usePathname());
+  const ruta = usePathname();
+  const mercado = mercadoDesdeRuta(ruta);
+  const activo = ruta === FUTUROS.ruta ? FUTUROS.id : mercado;
 
   useEffect(() => {
-    if (!activo) return;
-    document.cookie = `${COOKIE_MERCADO}=${activo}; path=/; max-age=${UN_ANO_EN_SEGUNDOS}; SameSite=Lax`;
-  }, [activo]);
+    if (!mercado) return;
+    document.cookie = `${COOKIE_MERCADO}=${mercado}; path=/; max-age=${UN_ANO_EN_SEGUNDOS}; SameSite=Lax`;
+  }, [mercado]);
 
   return (
     <Suspense fallback={<Selector activo={activo} params={null} />}>

@@ -8,7 +8,7 @@ import type { TiposDeCambio } from "@/lib/calculos/monedas";
 import { fechaEnZona } from "@/lib/providers/reparacion";
 import { ufHasta } from "@/lib/providers/sii";
 import type { Fundamentales, OpcionesSerie, SerieDiaria } from "@/lib/providers/tipos";
-import type { Empresa, Moneda } from "@/types/mercado";
+import type { Moneda } from "@/types/mercado";
 import { calcularFila, type FilaVariacion } from "./filas";
 import { calcularIndicador, type TarjetaIndicador } from "./indicadores";
 import { mapearConLimite, obtenerFundamentales, obtenerSerie, obtenerUfCacheada } from "./series";
@@ -29,10 +29,10 @@ async function serieOError(
 }
 
 async function fundamentalesOVacio(
-  universo: readonly Empresa[],
+  simbolos: readonly string[],
 ): Promise<Map<string, Fundamentales>> {
   try {
-    const lista = await obtenerFundamentales(universo.map((e) => e.simboloYahoo));
+    const lista = await obtenerFundamentales(simbolos);
     return new Map(lista.map((f) => [f.simbolo, f]));
   } catch (error) {
     console.error("[mercado] fundamentales:", error instanceof Error ? error.message : error);
@@ -145,7 +145,10 @@ async function calcularMercado(
   const [series, seriesIndicadores, fundamentales, uf] = await Promise.all([
     mapearConLimite(universo, concurrencia, (e) => serieOError(e.simboloYahoo)),
     Promise.all(indicadores.map((i) => serieIndicador(i, promesaUf))),
-    fundamentalesOVacio(universo),
+    fundamentalesOVacio([
+      ...universo.map((e) => e.simboloYahoo),
+      ...indicadores.flatMap((i) => i.simbolo ?? []),
+    ]),
     promesaUf,
   ]);
 
@@ -178,8 +181,10 @@ async function calcularMercado(
         );
 
   const horas = filas.map((f) => f.horaPrecio).filter((h): h is string => h !== null);
-  const estados = [...fundamentales.values()].map((f) => f.estadoMercado);
-  const retraso = [...fundamentales.values()].find((f) => f.retrasoMinutos != null);
+  // Solo las acciones: los futuros y monedas tienen otro horario.
+  const deAcciones = universo.flatMap((e) => fundamentales.get(e.simboloYahoo) ?? []);
+  const estados = deAcciones.map((f) => f.estadoMercado);
+  const retraso = deAcciones.find((f) => f.retrasoMinutos != null);
 
   const datos: MercadoCalculado = {
     mercado,
@@ -194,7 +199,12 @@ async function calcularMercado(
     actualizadoEn: horas.length ? horas.sort().at(-1)! : null,
     consultadoEn: consultas[0] ?? null,
     indicadores: indicadores.map((definicion, i) =>
-      calcularIndicador(definicion, seriesIndicadores[i] ?? null, periodo),
+      calcularIndicador(
+        definicion,
+        seriesIndicadores[i] ?? null,
+        periodo,
+        fundamentales.get(definicion.simbolo ?? "")?.cierreAnterior ?? null,
+      ),
     ),
     filas,
     hoy: filasHoy.map(({ ticker, simbolo, nombreCorto, variacion, aproximada, sorpresa }) => ({

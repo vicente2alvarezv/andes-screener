@@ -1,4 +1,4 @@
-import { MERCADOS, type MercadoId } from "@/config/mercados";
+import { FUTUROS, MERCADOS, type MercadoId, type SeccionId } from "@/config/mercados";
 import { esPeriodo, PERIODO_POR_DEFECTO, type Periodo } from "@/config/periodos";
 
 /**
@@ -29,6 +29,11 @@ export function hrefMercado(mercado: MercadoId, params: ParamsLectura | null | u
   }
   if (siguiente.get("periodo") === PERIODO_POR_DEFECTO) siguiente.delete("periodo");
   return conQuery(MERCADOS[mercado].ruta, siguiente);
+}
+
+/** URL de una opción del menú principal. */
+export function hrefSeccion(seccion: SeccionId, params: ParamsLectura | null | undefined): string {
+  return seccion === FUTUROS.id ? FUTUROS.ruta : hrefMercado(seccion, params);
 }
 
 /**

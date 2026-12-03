@@ -1,5 +1,5 @@
-import { Globe } from "lucide-react";
-import type { MercadoId } from "@/config/mercados";
+import { Clock } from "lucide-react";
+import type { SeccionId } from "@/config/mercados";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,9 +36,33 @@ function BanderaChile({ className }: { className?: string }) {
   );
 }
 
-export function IconoMercado({ mercado, className }: { mercado: MercadoId; className?: string }) {
-  if (mercado === "chile") return <BanderaChile className={className} />;
+/** Bandera de EE.UU. simplificada: franjas y cantón azul con puntos en vez de estrellas. */
+function BanderaUsa({ className }: { className?: string }) {
   return (
-    <Globe aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
+    <svg viewBox="0 0 18 12" aria-hidden="true" className={cn("h-3 w-[18px] shrink-0", className)}>
+      <clipPath id="bandera-usa-borde">
+        <rect width="18" height="12" rx="2" />
+      </clipPath>
+      <g clipPath="url(#bandera-usa-borde)">
+        <rect width="18" height="12" fill="#fff" />
+        {[0, 2, 4, 6].map((i) => (
+          <rect key={i} y={(i * 12) / 7} width="18" height={12 / 7} fill="#b22234" />
+        ))}
+        <rect width="8" height={(4 * 12) / 7} fill="#3c3b6e" />
+        {[1.4, 4, 6.6].flatMap((x) =>
+          [1.5, 3.4, 5.3].map((y) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="0.5" fill="#fff" />
+          )),
+        )}
+      </g>
+    </svg>
+  );
+}
+
+export function IconoMercado({ mercado, className }: { mercado: SeccionId; className?: string }) {
+  if (mercado === "chile") return <BanderaChile className={className} />;
+  if (mercado === "internacional") return <BanderaUsa className={className} />;
+  return (
+    <Clock aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
   );
 }

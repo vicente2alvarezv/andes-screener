@@ -8,7 +8,7 @@ export interface Indicador {
   nombre: string;
   /** Detalle visible bajo el nombre. */
   detalle: string;
-  grupo: "Chile" | "EE.UU." | "Mundo";
+  grupo: string;
   /** De dónde sale la serie. `null` = todavía no hay fuente verificada; la tarjeta lo dice. */
   fuente: "yahoo" | "sii" | null;
   /** Símbolo en la fuente (Yahoo). */

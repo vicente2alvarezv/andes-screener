@@ -7,6 +7,7 @@ import {
   fechaEnZona,
   repararSerieDiaria,
   resumirIntradiaPorDia,
+  usarCierreIntradia,
 } from "./reparacion";
 import {
   ErrorFuente,
@@ -146,13 +147,36 @@ const EsquemaCotizacionYahoo = z.object({
   fiftyTwoWeekHigh: z.number().nullish(),
   exchangeDataDelayedBy: z.number().nullish(),
   marketState: z.string().nullish(),
+  regularMarketPrice: z.number().nullish(),
+  regularMarketTime: z.coerce.date().nullish(),
+  regularMarketPreviousClose: z.number().nullish(),
+  preMarketPrice: z.number().nullish(),
+  preMarketTime: z.coerce.date().nullish(),
+  postMarketPrice: z.number().nullish(),
+  postMarketTime: z.coerce.date().nullish(),
 });
 
-export function normalizarCotizacionYahoo(
-  cotizacion: z.infer<typeof EsquemaCotizacionYahoo>,
-): Fundamentales {
+type CotizacionYahoo = z.infer<typeof EsquemaCotizacionYahoo>;
+
+/** El precio fuera de horario más reciente, solo si es posterior al último de la bolsa. */
+function precioFueraDeHorario(c: CotizacionYahoo): Fundamentales["fueraDeHorario"] {
+  const cierre = c.regularMarketTime?.getTime() ?? Infinity;
+  const opciones = [
+    { precio: c.preMarketPrice, hora: c.preMarketTime, momento: "antes" as const },
+    { precio: c.postMarketPrice, hora: c.postMarketTime, momento: "despues" as const },
+  ]
+    .filter((o) => o.precio != null && o.hora != null && o.hora.getTime() > cierre)
+    .sort((a, b) => b.hora!.getTime() - a.hora!.getTime());
+  const ultima = opciones[0];
+  return ultima ? { precio: ultima.precio!, momento: ultima.momento } : null;
+}
+
+/** Yahoo a veces responde el dólar con otro símbolo que el pedido. */
+const SIMBOLO_EQUIVALENTE: Record<string, string> = { "USDCLP=X": "CLP=X" };
+
+export function normalizarCotizacionYahoo(cotizacion: CotizacionYahoo): Fundamentales {
   return {
-    simbolo: cotizacion.symbol,
+    simbolo: SIMBOLO_EQUIVALENTE[cotizacion.symbol] ?? cotizacion.symbol,
     capitalizacion: cotizacion.marketCap ?? null,
     pu: cotizacion.trailingPE ?? null,
     dividendYield: cotizacion.dividendYield != null ? cotizacion.dividendYield / 100 : null,
@@ -160,6 +184,10 @@ export function normalizarCotizacionYahoo(
     maximo52: cotizacion.fiftyTwoWeekHigh ?? null,
     retrasoMinutos: cotizacion.exchangeDataDelayedBy ?? null,
     estadoMercado: cotizacion.marketState ?? null,
+    precio: cotizacion.regularMarketPrice ?? null,
+    horaPrecio: cotizacion.regularMarketTime?.toISOString() ?? null,
+    cierreAnterior: cotizacion.regularMarketPreviousClose ?? null,
+    fueraDeHorario: precioFueraDeHorario(cotizacion),
   };
 }
 
@@ -173,11 +201,12 @@ export const proveedorYahoo: MarketDataProvider = {
     rango: RangoHistorico,
     opciones: OpcionesSerie = {},
   ): Promise<SerieDiaria> {
+    const esMoneda = simbolo.endsWith("=X");
     const [diaria, horaria] = await Promise.all([
       pedirChart(simbolo, { range: rango, interval: "1d", events: "div,split" }),
-      // Las barras horarias solo sirven para reparar la Bolsa de Santiago (D22): si fallan, la
-      // serie diaria sigue sola.
-      simbolo.endsWith(".SN")
+      // Las barras horarias reparan la Bolsa de Santiago (D22) y dan el cierre de las monedas (D33):
+      // si fallan, la serie diaria sigue sola.
+      simbolo.endsWith(".SN") || esMoneda
         ? pedirChart(simbolo, { range: "1y", interval: "1h" }).catch(() => null)
         : null,
     ]);
@@ -186,12 +215,19 @@ export const proveedorYahoo: MarketDataProvider = {
     if (!horaria) return serie;
     const intradia = barrasIntradia(horaria, simbolo);
 
+    if (esMoneda) return { ...serie, sesiones: usarCierreIntradia(serie.sesiones, intradia) };
     if (opciones.completarConIntradia) {
       const completa = completarConIntradia(serie.sesiones, intradia);
       return { ...serie, sesiones: completa.sesiones, sesionesAproximadas: completa.agregadas };
     }
     const reparada = repararSerieDiaria(serie.sesiones, intradia);
     return { ...serie, sesiones: reparada.sesiones, sesionesAproximadas: reparada.reparadas };
+  },
+
+  async obtenerPreciosDelDia(simbolo: string): Promise<number[]> {
+    const respuesta = await pedirChart(simbolo, { range: "1d", interval: "15m" });
+    const cierres = primerResultado(respuesta, simbolo).indicators.quote[0]?.close ?? [];
+    return cierres.filter((c): c is number => c !== null);
   },
 
   async obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {

@@ -5,6 +5,7 @@ import { DEFINICIONES, segundosRefresco } from "@/config/definiciones";
 import { esModoColor, type ModoColor } from "@/config/heatmap";
 import { MERCADOS, type MercadoId } from "@/config/mercados";
 import { NOMBRE_PERIODO } from "@/config/periodos";
+import { paraFicha } from "@/lib/datos/filas";
 import { obtenerMercado } from "@/lib/datos/mercado";
 import { filtrarPorSector, leerSector } from "@/lib/filtros";
 import { leerOrden } from "@/lib/orden";
@@ -120,23 +121,7 @@ export async function DatosMercado({
         mercado={mercado}
         moneda={moneda}
         periodo={NOMBRE_PERIODO[periodo]}
-        filas={datos.filas.map((f) => ({
-          ticker: f.ticker,
-          simbolo: f.simbolo,
-          bolsa: f.bolsa,
-          nombre: f.nombre,
-          sector: f.sector,
-          precio: f.precio,
-          variacion: f.variacion,
-          aproximada: f.aproximada,
-          motivo: f.motivo,
-          sorpresa: f.sorpresa,
-          capitalizacion: f.capitalizacion,
-          pu: f.pu,
-          dividendYield: f.dividendYield,
-          minimo52: f.minimo52,
-          maximo52: f.maximo52,
-        }))}
+        filas={datos.filas.map(paraFicha)}
       />
       <BarraEstado
         bolsa={bolsaTexto}

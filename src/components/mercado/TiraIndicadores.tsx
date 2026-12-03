@@ -38,11 +38,22 @@ function Cambio({ t }: { t: TarjetaIndicador }) {
   );
 }
 
-function Tarjeta({ t, ahora }: { t: TarjetaIndicador; ahora: number }) {
+function Tarjeta({
+  t,
+  ahora,
+  enGrilla,
+}: {
+  t: TarjetaIndicador;
+  ahora: number;
+  enGrilla: boolean;
+}) {
   const sinCambio = t.variacion === null && t.cambioPuntosBase === null;
   return (
     <article
-      className="flex w-40 shrink-0 snap-start flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:w-auto sm:min-w-0"
+      className={cn(
+        "flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:w-auto sm:min-w-0",
+        enGrilla ? "min-w-0" : "w-40 shrink-0 snap-start",
+      )}
       data-indicador={t.codigo}
     >
       <header className="min-w-0">
@@ -81,9 +92,12 @@ function Tarjeta({ t, ahora }: { t: TarjetaIndicador; ahora: number }) {
 export function TiraIndicadores({
   indicadores,
   ahora,
+  enGrilla = false,
 }: {
   indicadores: readonly TarjetaIndicador[];
   ahora: number;
+  /** En celular, dos columnas en vez de una fila que se desliza. */
+  enGrilla?: boolean;
 }) {
   const grupos = [...new Set(indicadores.map((t) => t.grupo))]
     .map((grupo) => ({ grupo, tarjetas: indicadores.filter((t) => t.grupo === grupo) }))
@@ -98,13 +112,14 @@ export function TiraIndicadores({
           {/* En celular, una fila que se desliza; desde sm, grilla. */}
           <div
             className={cn(
-              "flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1",
+              "gap-2.5",
+              enGrilla ? "grid grid-cols-2" : "flex snap-x snap-mandatory overflow-x-auto pb-1",
               "sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:pb-0",
               tarjetas.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
             )}
           >
             {tarjetas.map((t) => (
-              <Tarjeta key={t.codigo} t={t} ahora={ahora} />
+              <Tarjeta key={t.codigo} t={t} ahora={ahora} enGrilla={enGrilla} />
             ))}
           </div>
         </div>

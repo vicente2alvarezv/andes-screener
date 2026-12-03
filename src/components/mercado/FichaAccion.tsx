@@ -4,7 +4,7 @@ import { ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { enlaceGoogle, enlaceYahoo } from "@/config/enlaces";
 import type { MercadoId } from "@/config/mercados";
-import type { FilaVariacion } from "@/lib/datos/filas";
+import type { FilaFicha } from "@/lib/datos/filas";
 import {
   formatearMontoAbreviado,
   formatearNumero,
@@ -15,25 +15,6 @@ import {
 import type { MonedaNativa, Punto } from "@/types/mercado";
 import { GraficoLinea } from "./GraficoLinea";
 import { Variacion } from "./Variacion";
-
-export type FilaFicha = Pick<
-  FilaVariacion,
-  | "ticker"
-  | "simbolo"
-  | "bolsa"
-  | "nombre"
-  | "sector"
-  | "precio"
-  | "variacion"
-  | "aproximada"
-  | "motivo"
-  | "sorpresa"
-  | "capitalizacion"
-  | "pu"
-  | "dividendYield"
-  | "minimo52"
-  | "maximo52"
->;
 
 function Historia({
   mercado,
