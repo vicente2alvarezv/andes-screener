@@ -144,6 +144,21 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   sector y orden: separador `;`, coma decimal y BOM, para que Excel en Chile lo abra bien. Textos
   que parten con `=`, `+`, `-` o `@` se neutralizan.
 
+### D29 · Velocidad: de 16 s a una respuesta inmediata
+
+- Medido el 2026-12-03 en producción: entre 12 y 16 s por visita, también en visitas seguidas.
+- **Causa 1, código propio:** `fechaEnZona` creaba un `Intl.DateTimeFormat` por cada barra (unas
+  92.000 por carga): 4,2 s en un PC contra 0,08 s reutilizando uno por zona. Una prueba lo vigila.
+- **Causa 2, caché:** `"use cache"` guarda en la memoria de cada instancia y en Vercel no persiste
+  entre visitas. El resultado ya calculado (~33 KB por periodo) va ahora en `"use cache: remote"`
+  (Runtime Cache). Vencido el plazo, la visita recibe el último resultado y la actualización corre
+  detrás; la página dice "actualizando…" y pide los datos nuevos a los 5 s.
+- **Costo cero:** el plan Hobby incluye 1 M de lecturas y 200 mil escrituras al mes (bloques de
+  8 KB), compartidas con los otros proyectos de la cuenta; al pasarse se pausa, no cobra. Por eso se
+  guarda el resultado y no las series. Cada deploy parte con la caché vacía.
+- **Google Finance descartado:** no tiene API pública y habría que leer su web. Yahoo no era el
+  problema: 62 peticiones toman 1,4 s de a 12 acciones (antes, de a 4, 3,1 s).
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

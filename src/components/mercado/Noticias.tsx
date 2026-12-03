@@ -1,6 +1,6 @@
 import { FUENTES_NOTICIAS_CHILE } from "@/config/noticias";
 import type { GrupoNoticia, NoticiaDestacada } from "@/lib/calculos/noticias";
-import type { FilaVariacion } from "@/lib/datos/filas";
+import type { MovimientoHoy } from "@/lib/datos/mercado-chile";
 import type { RespuestaNoticias } from "@/lib/datos/noticias";
 import { formatearMomento, formatearSigma } from "@/lib/format";
 import { Variacion } from "./Variacion";
@@ -50,7 +50,7 @@ function Destacada({
 }: {
   d: NoticiaDestacada;
   posicion: number;
-  filas: ReadonlyMap<string, FilaVariacion>;
+  filas: ReadonlyMap<string, MovimientoHoy>;
   nombres: ReadonlyMap<string, string>;
   ahora: number;
 }) {
@@ -97,7 +97,7 @@ function Destacada({
 interface NoticiasProps {
   noticias: RespuestaNoticias;
   /** Filas del día (1D) por ticker, para mostrar cómo se mueve cada empresa mencionada. */
-  filasHoy: ReadonlyMap<string, FilaVariacion>;
+  filasHoy: ReadonlyMap<string, MovimientoHoy>;
   ahora: number;
 }
 

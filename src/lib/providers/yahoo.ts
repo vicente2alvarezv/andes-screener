@@ -175,8 +175,11 @@ export const proveedorYahoo: MarketDataProvider = {
   ): Promise<SerieDiaria> {
     const [diaria, horaria] = await Promise.all([
       pedirChart(simbolo, { range: rango, interval: "1d", events: "div,split" }),
-      // Las barras horarias solo sirven para reparar: si fallan, la serie diaria sigue sola.
-      pedirChart(simbolo, { range: "1y", interval: "1h" }).catch(() => null),
+      // Las barras horarias solo sirven para reparar la Bolsa de Santiago (D22): si fallan, la
+      // serie diaria sigue sola.
+      simbolo.endsWith(".SN")
+        ? pedirChart(simbolo, { range: "1y", interval: "1h" }).catch(() => null)
+        : null,
     ]);
 
     const serie = normalizarChartYahoo(diaria, simbolo);

@@ -13,14 +13,25 @@ export interface BarraIntradia {
   volumen: number | null;
 }
 
+const formateadoresPorZona = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Fecha AAAA-MM-DD de un instante en una zona horaria. Se llama ~90.000 veces por carga y crear un
+ * `Intl.DateTimeFormat` es muy caro (4 s en total), así que hay uno por zona (D29).
+ */
 export function fechaEnZona(segundosUnix: number, zonaHoraria: string): string {
-  // en-CA formatea como AAAA-MM-DD.
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: zonaHoraria,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(segundosUnix * 1000));
+  let formateador = formateadoresPorZona.get(zonaHoraria);
+  if (!formateador) {
+    // en-CA formatea como AAAA-MM-DD.
+    formateador = new Intl.DateTimeFormat("en-CA", {
+      timeZone: zonaHoraria,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    formateadoresPorZona.set(zonaHoraria, formateador);
+  }
+  return formateador.format(segundosUnix * 1000);
 }
 
 /** Agrupa barras intradía por fecha de sesión: último cierre no nulo y suma de volumen. */

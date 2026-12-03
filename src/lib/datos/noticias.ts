@@ -11,16 +11,19 @@ import {
 import { obtenerFeed } from "@/lib/providers/rss";
 
 interface NoticiasCrudas {
-  noticias: Noticia[];
+  grupos: GrupoNoticia[];
   /** Medios que no respondieron en esta consulta. */
   fuentesConError: string[];
   consultadoEn: string;
 }
 
-/** Todos los feeds, con caché de 5 minutos. Un medio caído no bota a los demás. */
+/**
+ * Todos los feeds, agrupados y etiquetados, en la caché compartida (5 minutos). Un medio caído no
+ * bota a los demás. La bajada solo sirve para etiquetar, así que no se guarda.
+ */
 async function obtenerNoticiasCacheadas(): Promise<NoticiasCrudas> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: CONFIG_NOTICIAS.revalidarCada, expire: 3600 });
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: CONFIG_NOTICIAS.revalidarCada, expire: 24 * 3600 });
   const resultados = await Promise.allSettled(FUENTES_NOTICIAS_CHILE.map(obtenerFeed));
   const fuentesConError: string[] = [];
   const noticias = resultados.flatMap((r, i) => {
@@ -29,7 +32,16 @@ async function obtenerNoticiasCacheadas(): Promise<NoticiasCrudas> {
     console.error("[noticias]", r.reason instanceof Error ? r.reason.message : r.reason);
     return [];
   });
-  return { noticias, fuentesConError, consultadoEn: new Date().toISOString() };
+  if (fuentesConError.length === FUENTES_NOTICIAS_CHILE.length) {
+    throw new Error("Ningún medio respondió");
+  }
+  const sinBajada = (n: Noticia): Noticia => ({ ...n, resumen: "" });
+  const grupos = enVentana(agruparNoticias(noticias), Date.now()).map((g) => ({
+    ...g,
+    principal: sinBajada(g.principal),
+    noticias: g.noticias.map(sinBajada),
+  }));
+  return { grupos, fuentesConError, consultadoEn: new Date().toISOString() };
 }
 
 export interface RespuestaNoticias {
@@ -59,7 +71,7 @@ export async function obtenerNoticiasChile(
       consultadoEn: null,
     };
   }
-  const grupos = agruparNoticias(crudas.noticias);
+  const { grupos } = crudas;
   const destacadas = seleccionarDestacadas(grupos, sorpresaHoy, ahora);
   const usadas = new Set(destacadas.map((d) => d.principal.id));
   return {

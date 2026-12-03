@@ -1,5 +1,4 @@
-import type { FilaVariacion } from "@/lib/datos/filas";
-import { obtenerMercadoChile } from "@/lib/datos/mercado-chile";
+import type { MovimientoHoy } from "@/lib/datos/mercado-chile";
 import { obtenerNoticiasChile } from "@/lib/datos/noticias";
 import { Noticias } from "./Noticias";
 
@@ -11,13 +10,11 @@ export async function SeccionNoticias({
   filasHoy,
   ahora,
 }: {
-  /** Filas 1D si la página ya las tiene; si no, se calculan (las series vienen de la caché). */
-  filasHoy: readonly FilaVariacion[] | null;
+  filasHoy: readonly MovimientoHoy[];
   ahora: number;
 }) {
-  const filas = filasHoy ?? (await obtenerMercadoChile("1D", "CLP", new Date(ahora))).filas;
-  const porTicker = new Map(filas.map((f) => [f.ticker, f]));
-  const sorpresa = new Map(filas.map((f) => [f.ticker, f.sorpresa]));
+  const porTicker = new Map(filasHoy.map((f) => [f.ticker, f]));
+  const sorpresa = new Map(filasHoy.map((f) => [f.ticker, f.sorpresa]));
   const noticias = await obtenerNoticiasChile(sorpresa, ahora);
   return <Noticias noticias={noticias} filasHoy={porTicker} ahora={ahora} />;
 }

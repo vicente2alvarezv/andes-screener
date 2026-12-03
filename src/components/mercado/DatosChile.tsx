@@ -45,6 +45,10 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
   const ahora = datos.generadoEn;
   const filasTabla = filtrarPorSector(datos.filas, sector);
   const bolsaAbierta = datos.estadoMercado === "REGULAR";
+  const refresco = bolsaAbierta ? FUENTE_YAHOO.revalidarCada : FUENTE_YAHOO.refrescoConBolsaCerrada;
+  // Tras un rato sin visitas se muestra el último resultado guardado mientras llega el nuevo.
+  const actualizando =
+    datos.consultadoEn !== null && ahora - Date.parse(datos.consultadoEn) > refresco * 2 * 1000;
 
   const selectorColor = (
     <ControlSegmentado
@@ -103,16 +107,13 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
 
   return (
     <div className="flex flex-col gap-4">
-      <RefrescoAutomatico
-        cadaSegundos={
-          bolsaAbierta ? FUENTE_YAHOO.revalidarCada : FUENTE_YAHOO.refrescoConBolsaCerrada
-        }
-      />
+      <RefrescoAutomatico cadaSegundos={refresco} pronto={actualizando} />
       <BarraEstado
         estadoMercado={datos.estadoMercado}
         actualizadoEn={datos.actualizadoEn}
         consultadoEn={datos.consultadoEn}
         fuente={datos.fuente}
+        actualizando={actualizando}
         ahora={ahora}
       />
       <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
@@ -128,7 +129,7 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
 
       <Panel titulo="Noticias">
         <Suspense fallback={<EsqueletoNoticias />}>
-          <SeccionNoticias filasHoy={periodo === "1D" ? datos.filas : null} ahora={ahora} />
+          <SeccionNoticias filasHoy={datos.hoy} ahora={ahora} />
         </Suspense>
       </Panel>
 

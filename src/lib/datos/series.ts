@@ -1,5 +1,4 @@
 import { cacheLife } from "next/cache";
-import { FUENTE_YAHOO } from "@/config/fuentes";
 import { obtenerSerieUf } from "@/lib/providers/sii";
 import { proveedorYahoo } from "@/lib/providers/yahoo";
 import type {
@@ -10,32 +9,41 @@ import type {
 } from "@/lib/providers/tipos";
 
 /**
- * Serie diaria con caché de servidor: se vuelve a pedir a la fuente como máximo cada
- * `revalidarCada` segundos, aunque lleguen muchas visitas.
+ * Memoria corta de la instancia: cambiar de periodo no vuelve a pedir las mismas series. La caché
+ * que comparten todas las visitas es la del resultado calculado (ver `mercado-chile.ts`, D29).
  */
-export async function obtenerSerieCacheada(
+const MEMORIA_MS = 60_000;
+const memoria = new Map<string, { hasta: number; valor: unknown }>();
+
+async function recordar<T>(clave: string, pedir: () => Promise<T>): Promise<T> {
+  const guardado = memoria.get(clave);
+  if (guardado && guardado.hasta > Date.now()) return guardado.valor as T;
+  const valor = await pedir();
+  memoria.set(clave, { hasta: Date.now() + MEMORIA_MS, valor });
+  return valor;
+}
+
+export function obtenerSerie(
   simbolo: string,
   rango: RangoHistorico,
   opciones: OpcionesSerie = {},
 ): Promise<SerieDiaria> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: FUENTE_YAHOO.revalidarCada, expire: 3600 });
-  return proveedorYahoo.obtenerSerieDiaria(simbolo, rango, opciones);
+  return recordar(`serie:${simbolo}:${rango}:${opciones.completarConIntradia ?? false}`, () =>
+    proveedorYahoo.obtenerSerieDiaria(simbolo, rango, opciones),
+  );
 }
 
 /** Capitalización, P/U, dividendos y 52 semanas de varios símbolos en una sola petición. */
-export async function obtenerFundamentalesCacheados(
-  simbolos: readonly string[],
-): Promise<Fundamentales[]> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: FUENTE_YAHOO.revalidarCada, expire: 3600 });
-  return proveedorYahoo.obtenerFundamentales(simbolos);
+export function obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {
+  return recordar(`fundamentales:${simbolos.join(",")}`, () =>
+    proveedorYahoo.obtenerFundamentales(simbolos),
+  );
 }
 
 /** UF del SII (año en curso y anterior). Cambia una vez al día: caché de 6 horas. */
 export async function obtenerUfCacheada(añoActual: number): Promise<SerieDiaria> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 6 * 3600, expire: 24 * 3600 });
+  "use cache: remote";
+  cacheLife({ stale: 300, revalidate: 6 * 3600, expire: 7 * 24 * 3600 });
   return obtenerSerieUf(añoActual);
 }
 

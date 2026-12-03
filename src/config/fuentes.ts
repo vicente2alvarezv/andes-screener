@@ -8,9 +8,9 @@ export const FUENTE_YAHOO = {
   revalidarCada: 120,
   /** Con la bolsa cerrada, la página se refresca cada 5 min (dólar, cobre y noticias siguen). */
   refrescoConBolsaCerrada: 300,
-  tiempoMaximoMs: 8000,
-  /** Peticiones simultáneas máximas a Yahoo, para no gatillar sus límites. */
-  concurrencia: 4,
+  tiempoMaximoMs: 5000,
+  /** Acciones que se piden a la vez. 62 peticiones: 3,1 s de a 4 acciones, 1,4 s de a 12 (D29). */
+  concurrencia: 12,
 } as const;
 
 /** Tipo de cambio para el lente de moneda (idea 3): CLP por USD. */

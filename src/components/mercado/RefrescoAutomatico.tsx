@@ -1,15 +1,37 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Vuelve a pedir la página al servidor cada `cadaSegundos` mientras la pestaña está visible, y al
  * volver a la pestaña si pasó ese tiempo. El servidor responde desde su caché, así que no
  * multiplica las llamadas a las fuentes.
+ *
+ * Con `pronto`, la página muestra datos guardados de hace rato: pide los nuevos a los pocos
+ * segundos (hasta 3 veces, por si la fuente está caída).
  */
-export function RefrescoAutomatico({ cadaSegundos }: { cadaSegundos: number }) {
+export function RefrescoAutomatico({
+  cadaSegundos,
+  pronto,
+}: {
+  cadaSegundos: number;
+  pronto: boolean;
+}) {
   const router = useRouter();
+  const intentos = useRef(0);
+  useEffect(() => {
+    if (!pronto) {
+      intentos.current = 0;
+      return;
+    }
+    const id = window.setInterval(() => {
+      if (intentos.current >= 3) return window.clearInterval(id);
+      intentos.current++;
+      router.refresh();
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [pronto, router]);
   useEffect(() => {
     let ultimo = Date.now();
     const refrescar = () => {

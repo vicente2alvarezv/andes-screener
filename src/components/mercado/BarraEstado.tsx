@@ -17,6 +17,8 @@ interface BarraEstadoProps {
   /** Hora en que se consultó a la fuente el dato más antiguo de la página. */
   consultadoEn: string | null;
   fuente: { nombre: string; oficial: boolean; retrasoMinutos: number };
+  /** Los datos son de un rato atrás y los nuevos vienen en camino: el estado podría haber cambiado. */
+  actualizando: boolean;
   /** Instante del render, para decir "hoy" o "ayer". */
   ahora: number;
 }
@@ -27,9 +29,10 @@ export function BarraEstado({
   actualizadoEn,
   consultadoEn,
   fuente,
+  actualizando,
   ahora,
 }: BarraEstadoProps) {
-  const estado = estadoMercado ? ESTADOS[estadoMercado] : undefined;
+  const estado = estadoMercado && !actualizando ? ESTADOS[estadoMercado] : undefined;
   return (
     <div
       role="status"
@@ -43,7 +46,8 @@ export function BarraEstado({
             estado?.abierto ? "animate-pulse bg-positive" : "bg-neutral",
           )}
         />
-        Bolsa de Santiago: {estado?.texto ?? "estado desconocido"}
+        Bolsa de Santiago:{" "}
+        {actualizando ? "actualizando…" : (estado?.texto ?? "estado desconocido")}
       </span>
       {consultadoEn && (
         <span className="font-medium text-text tabular-nums" data-testid="actualizado">
