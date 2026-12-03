@@ -87,6 +87,16 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - `C` e `I` se ignoran con modificadores (para no pisar Ctrl+C / Cmd+I), con la tecla mantenida
   y cuando el foco está en un campo editable. Lógica pura en `src/lib/atajos.ts`, con tests.
 
+### D20 · `node_modules` plano (pnpm `nodeLinker: hoisted`)
+
+- El equipo de desarrollo es Windows con las rutas largas desactivadas (máximo 260 caracteres) y
+  el proyecto vive en una carpeta de ruta larga (Escritorio sincronizado con OneDrive).
+- Con el layout aislado de pnpm, la ruta más larga dentro de `node_modules` medía 212 caracteres
+  y, sumada a la carpeta del proyecto, pasaba el límite. En plano mide 132 (2026-12-03).
+- Además no crea enlaces (junctions), que guardan rutas absolutas y se rompen al mover la carpeta.
+- Costo: el código podría importar una dependencia transitiva sin declararla. Toda dependencia
+  que se use directamente debe estar en `package.json`.
+
 ## Diseño
 
 ### D14 · Tokens propios sobre shadcn/ui

@@ -1,3 +1,6 @@
+# Flat node_modules (like npm): short paths and no junctions. The project lives in a
+# OneDrive-synced Desktop on Windows with long paths disabled. See DECISIONS.md (D20).
+nodeLinker: hoisted
 allowBuilds:
   sharp: false
   unrs-resolver: false
