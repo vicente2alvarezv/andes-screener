@@ -39,12 +39,20 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
 - [x] **Fase 0 · Setup**: Next.js 16 + TS estricto + Tailwind 4 + shadcn/ui, tokens y temas,
       header con selector de mercado, atajos C/I, selector de periodo en la URL, tests y docs.
 - [ ] **Fase 1 · Datos de Chile**: Supabase (esquema + RLS), universo MSCI IPSA verificado,
-      proveedor Yahoo con Zod y caché, backfill de históricos, `calcularVariacion` con tests.
+      proveedor Yahoo con Zod y caché, backfill de 5 años, series `CLP=X`, UF y `HG=F`.
+  - [x] Formatos (`src/lib/format.ts`) y cálculos puros con tests: `calcularVariacion`,
+        `resolverFechaBase`, cruce as-of, volatilidad, sorpresa, volumen relativo y monedas.
 - [ ] **Fase 2 · Página Chile**: estado del mercado, indicadores, heatmap, rankings, tabla, refresco.
-- [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS.
+      Idea 1 (mapa de sorpresas, `?color=sigma`) e idea 3 en Chile (`?moneda=clp|usd|uf`).
+- [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS. Series
+      `^GSPC`, ETF sectoriales y `^TNX`. Idea 3 en Internacional e idea 4 (puente Santiago–NY).
 - [ ] **Fase 4 · Noticias**: ingesta RSS, deduplicación y etiquetado conservador de tickers.
-- [ ] **Fase 5 · Ficha de acción** y buscador global (Cmd/Ctrl+K).
-- [ ] **Fase 6 · IA**: screener en lenguaje natural, "¿Por qué se movió?", resumen del día.
+- [ ] **Fase 5 · Ficha de acción** y buscador global (Cmd/Ctrl+K). Idea 2 (descomposición del
+      movimiento, `?color=propio`, columnas β) y panel ADR.
+- [ ] **Fase 5B · Máquina del tiempo** (idea 5): `?fecha=`, `?desde=`/`?hasta=`, eventos
+      verificados y reproducción del mapa sin saltos de layout.
+- [ ] **Fase 6 · IA**: screener en lenguaje natural, "¿Por qué se movió?" (sobre la parte propia
+      de la idea 2), resumen del día. Requiere aprobar el costo de la API.
 - [ ] **Fase 7 · Pulido y deploy** en Vercel, Lighthouse, E2E, README para reclutadores.
 
 ## Pendientes explícitos

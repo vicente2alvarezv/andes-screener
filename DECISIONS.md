@@ -47,6 +47,23 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - El cierre diario lo dispara un workflow programado que llama a `/api/jobs/*` con `CRON_SECRET`.
   De paso evita que Supabase (plan gratuito) pause el proyecto por inactividad.
 
+### D20 · Cinco funcionalidades diferenciadoras **(aprobada, 2026-12-03)**
+
+- Mapa de sorpresas, descomposición del movimiento, lente CLP · USD · UF, puente Santiago–Nueva
+  York y máquina del tiempo. Costo cero, sin IA, con cálculos puros en `src/lib/calculos/`.
+  Fase de cada una en `PLAN.md`.
+
+### D21 · Convenciones de los cálculos
+
+- Las variaciones son fracciones (`0.0124`); el porcentaje es cosa de `format.ts`.
+- Las sesiones se cuentan en la serie de cada acción. Sin datos o sin historia suficiente, los
+  cálculos devuelven un motivo (`historia-insuficiente`, `sin-datos`…), nunca un número aproximado.
+- Sorpresa: `z = ln(P_fin/P_base) / (σ_d·√n)`, con σ_d de las 60 sesiones previas al periodo
+  (mínimo 40 retornos, sin días de volumen 0) para que el propio movimiento no infle la vara.
+- Lente de moneda: se convierte la serie, no la variación, con `CLP=X` (no el dólar observado, que
+  refleja el día hábil anterior) y cruce as-of de máximo 3 días hábiles. Las sesiones sin tipo de
+  cambio válido quedan fuera; nunca se interpola.
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

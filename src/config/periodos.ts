@@ -13,6 +13,18 @@ export const NOMBRE_PERIODO: Record<Periodo, string> = {
   "1A": "1 año",
 };
 
+/**
+ * Sesiones bursátiles hacia atrás que definen cada periodo (D4). YTD no está aquí: su base es el
+ * último cierre del año anterior.
+ */
+export const SESIONES_POR_PERIODO: Record<Exclude<Periodo, "YTD">, number> = {
+  "1D": 1,
+  "1S": 5,
+  "1M": 21,
+  "3M": 63,
+  "1A": 252,
+};
+
 export function esPeriodo(valor: unknown): valor is Periodo {
   return typeof valor === "string" && (PERIODOS as readonly string[]).includes(valor);
 }
