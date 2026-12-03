@@ -9,6 +9,11 @@ export interface Sesion {
   /** Cierre ajustado por dividendos y splits: es el que se usa para todo cálculo de variación. */
   cierreAjustado: number;
   volumen: number;
+  /**
+   * El cierre no viene de la barra diaria de la fuente sino del último precio intradía de ese día
+   * (ver D22). La interfaz lo marca con "≈".
+   */
+  aproximada?: boolean;
 }
 
 /** Un valor fechado de una serie que no es una acción (dólar, UF, cobre…). */

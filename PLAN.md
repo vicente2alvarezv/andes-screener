@@ -42,6 +42,10 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
       proveedor Yahoo con Zod y caché, backfill de 5 años, series `CLP=X`, UF y `HG=F`.
   - [x] Formatos (`src/lib/format.ts`) y cálculos puros con tests: `calcularVariacion`,
         `resolverFechaBase`, cruce as-of, volatilidad, sorpresa, volumen relativo y monedas.
+  - [x] Universo de 31 emisores verificado en Yahoo, proveedor con Zod y caché de 2 min,
+        reparación de días congelados (D22) y `GET /api/cotizaciones?mercado=chile&periodo=…`
+        con variación, sorpresa y volumen relativo reales para los 6 periodos (lente USD incluido).
+  - [ ] Supabase: esquema, RLS, backfill de 5 años y series `CLP=X`, UF y `HG=F`.
 - [ ] **Fase 2 · Página Chile**: estado del mercado, indicadores, heatmap, rankings, tabla, refresco.
       Idea 1 (mapa de sorpresas, `?color=sigma`) e idea 3 en Chile (`?moneda=clp|usd|uf`).
 - [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS. Series
@@ -57,7 +61,9 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
 
 ## Pendientes explícitos
 
-- Publicar el repositorio en GitHub (público) y conectarlo a Vercel.
+- Conectar el repositorio de GitHub (ya público) a Vercel.
+- Confirmar si la revisión del MSCI IPSA vigente desde el 1 dic 2026 cambió la nómina (D23).
+- Fuente para la UF: sin ella, el lente UF responde "sin tipo de cambio" (no inventa).
 - Crear el proyecto de Supabase (Fase 1).
 - Solicitar la API key de la CMF (Fase 2).
 - API key de Anthropic con saldo (Fase 6). Sin ella, la app funciona sin IA.

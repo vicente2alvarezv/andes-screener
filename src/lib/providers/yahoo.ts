@@ -1,0 +1,144 @@
+import { z } from "zod";
+import { FUENTE_YAHOO } from "@/config/fuentes";
+import type { Sesion } from "@/types/mercado";
+import { fechaEnZona, repararSerieDiaria, resumirIntradiaPorDia } from "./reparacion";
+import {
+  ErrorFuente,
+  type MarketDataProvider,
+  type RangoHistorico,
+  type SerieDiaria,
+} from "./tipos";
+
+/**
+ * Yahoo Finance, endpoint `v8/finance/chart` (no oficial, sin API key). Toda respuesta se valida
+ * con Zod antes de usarse.
+ */
+const valores = z.array(z.number().nullable());
+
+export const EsquemaChartYahoo = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          meta: z.object({
+            symbol: z.string(),
+            currency: z.string().nullish(),
+            exchangeTimezoneName: z.string(),
+            regularMarketPrice: z.number().nullish(),
+            regularMarketTime: z.number().nullish(),
+          }),
+          timestamp: z.array(z.number()).nullish(),
+          indicators: z.object({
+            quote: z.array(z.object({ close: valores.nullish(), volume: valores.nullish() })),
+            adjclose: z.array(z.object({ adjclose: valores })).nullish(),
+          }),
+        }),
+      )
+      .nullable(),
+    error: z.object({ code: z.string(), description: z.string().nullish() }).nullish(),
+  }),
+});
+
+export type RespuestaChartYahoo = z.infer<typeof EsquemaChartYahoo>;
+type ResultadoChart = NonNullable<RespuestaChartYahoo["chart"]["result"]>[number];
+
+function primerResultado(respuesta: RespuestaChartYahoo, simbolo: string): ResultadoChart {
+  const resultado = respuesta.chart.result?.[0];
+  if (!resultado) {
+    const detalle = respuesta.chart.error?.description ?? "respuesta sin resultados";
+    throw new ErrorFuente(FUENTE_YAHOO.nombre, simbolo, detalle);
+  }
+  return resultado;
+}
+
+/**
+ * Convierte la respuesta diaria de Yahoo al formato interno. Descarta barras sin cierre, usa la
+ * fecha de la sesión en la zona horaria de la bolsa y deja una sola barra por fecha (Yahoo a
+ * veces repite la del día en curso).
+ */
+export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: string): SerieDiaria {
+  const { meta, timestamp, indicators } = primerResultado(respuesta, simbolo);
+  const cierres = indicators.quote[0]?.close ?? [];
+  const volumenes = indicators.quote[0]?.volume ?? [];
+  const ajustados = indicators.adjclose?.[0]?.adjclose;
+
+  const porFecha = new Map<string, Sesion>();
+  (timestamp ?? []).forEach((t, i) => {
+    const cierre = cierres[i];
+    if (cierre == null || !Number.isFinite(cierre) || cierre <= 0) return;
+    const fecha = fechaEnZona(t, meta.exchangeTimezoneName);
+    porFecha.set(fecha, {
+      fecha,
+      cierre,
+      cierreAjustado: ajustados?.[i] ?? cierre,
+      volumen: volumenes[i] ?? 0,
+    });
+  });
+
+  return {
+    simbolo: meta.symbol,
+    moneda: meta.currency ?? null,
+    zonaHoraria: meta.exchangeTimezoneName,
+    sesiones: [...porFecha.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)),
+    sesionesAproximadas: 0,
+    ultimoPrecio: meta.regularMarketPrice ?? null,
+    horaUltimoPrecio:
+      meta.regularMarketTime != null ? new Date(meta.regularMarketTime * 1000).toISOString() : null,
+  };
+}
+
+/** Barras horarias de la respuesta, para reparar días congelados de la serie diaria. */
+export function barrasIntradia(respuesta: RespuestaChartYahoo, simbolo: string) {
+  const { meta, timestamp, indicators } = primerResultado(respuesta, simbolo);
+  const cierres = indicators.quote[0]?.close ?? [];
+  const volumenes = indicators.quote[0]?.volume ?? [];
+  const barras = (timestamp ?? []).map((t, i) => ({
+    t,
+    cierre: cierres[i] ?? null,
+    volumen: volumenes[i] ?? null,
+  }));
+  return resumirIntradiaPorDia(barras, meta.exchangeTimezoneName);
+}
+
+async function pedirChart(
+  simbolo: string,
+  parametros: Record<string, string>,
+): Promise<RespuestaChartYahoo> {
+  const url = new URL(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}`,
+  );
+  for (const [clave, valor] of Object.entries(parametros)) url.searchParams.set(clave, valor);
+
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+      signal: AbortSignal.timeout(FUENTE_YAHOO.tiempoMaximoMs),
+    });
+  } catch (error) {
+    throw new ErrorFuente(FUENTE_YAHOO.nombre, simbolo, `sin respuesta (${String(error)})`);
+  }
+  if (!respuesta.ok)
+    throw new ErrorFuente(FUENTE_YAHOO.nombre, simbolo, `HTTP ${respuesta.status}`);
+
+  const validado = EsquemaChartYahoo.safeParse(await respuesta.json());
+  if (!validado.success) throw new ErrorFuente(FUENTE_YAHOO.nombre, simbolo, "formato inesperado");
+  return validado.data;
+}
+
+export const proveedorYahoo: MarketDataProvider = {
+  nombre: FUENTE_YAHOO.nombre,
+
+  async obtenerSerieDiaria(simbolo: string, rango: RangoHistorico): Promise<SerieDiaria> {
+    const [diaria, horaria] = await Promise.all([
+      pedirChart(simbolo, { range: rango, interval: "1d", events: "div,split" }),
+      // Las barras horarias solo sirven para reparar: si fallan, la serie diaria sigue sola.
+      pedirChart(simbolo, { range: "1y", interval: "1h" }).catch(() => null),
+    ]);
+
+    const serie = normalizarChartYahoo(diaria, simbolo);
+    if (!horaria) return serie;
+    const reparada = repararSerieDiaria(serie.sesiones, barrasIntradia(horaria, simbolo));
+    return { ...serie, sesiones: reparada.sesiones, sesionesAproximadas: reparada.reparadas };
+  },
+};

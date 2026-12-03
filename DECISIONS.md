@@ -64,6 +64,29 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   refleja el día hábil anterior) y cruce as-of de máximo 3 días hábiles. Las sesiones sin tipo de
   cambio válido quedan fuera; nunca se interpola.
 
+### D22 · Días "congelados" de Yahoo en Santiago se reparan con barras horarias
+
+- Medido el 2026-12-03: desde jul 2026 (coincide con el paso a Nasdaq Eqlipse) la serie diaria
+  `.SN` de Yahoo trae días con el cierre anterior repetido y volumen 0, aunque hubo transacciones.
+  Ej.: ENTEL 21 de 21 días de agosto; SQM-B, 21 de 21 en agosto y septiembre; 1 y 2 dic en todas.
+  Sin corregir, el 1D de hoy de Santander daba −4,82 % cuando el real era cercano a −0,2 %.
+- Las barras de 1 hora cubren el 100 % de esos días en el último año. Un día diario con volumen 0
+  se reemplaza por el último precio transado del día y su volumen intradía, y queda marcado
+  `aproximada` (la interfaz muestra "≈"). El factor de ajuste por dividendos de la fecha se
+  conserva. Sin barras horarias, el día queda como vino.
+- Por qué "aproximada": en días normales el último precio horario coincide con el cierre diario
+  (±0,05 %) entre el 78 % y el 98 % de las veces; la mayor diferencia medida fue 2,4 %,
+  probablemente por la subasta de cierre, que la barra horaria no incluye.
+- Al pasar los históricos a Supabase, se guarda el flag para poder reemplazar esos cierres si
+  aparece una fuente oficial.
+
+### D23 · Universo chileno inicial: 31 emisores del MSCI IPSA
+
+- Nómina anunciada para el 1 sep 2026; los 31 símbolos `.SN` respondieron en Yahoo el 2026-12-03.
+  Sectores propios en español en `src/config/universo-chile.ts` (Pampa Investments, holding de
+  acciones de SQM, va en Materias Primas; Quiñenco, en Conglomerados).
+- No se pudo confirmar si la revisión trimestral vigente desde el 1 dic 2026 cambió la nómina.
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

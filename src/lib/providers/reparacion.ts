@@ -1,0 +1,67 @@
+import type { Sesion } from "@/types/mercado";
+
+/** Último precio transado y volumen total de un día, armados con barras intradía. */
+export interface ResumenIntradia {
+  cierre: number;
+  volumen: number;
+}
+
+/** Barra intradía mínima: instante (segundos Unix), cierre y volumen. */
+export interface BarraIntradia {
+  t: number;
+  cierre: number | null;
+  volumen: number | null;
+}
+
+export function fechaEnZona(segundosUnix: number, zonaHoraria: string): string {
+  // en-CA formatea como AAAA-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: zonaHoraria,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(segundosUnix * 1000));
+}
+
+/** Agrupa barras intradía por fecha de sesión: último cierre no nulo y suma de volumen. */
+export function resumirIntradiaPorDia(
+  barras: readonly BarraIntradia[],
+  zonaHoraria: string,
+): Map<string, ResumenIntradia> {
+  const porDia = new Map<string, ResumenIntradia>();
+  for (const barra of [...barras].sort((a, b) => a.t - b.t)) {
+    const fecha = fechaEnZona(barra.t, zonaHoraria);
+    const previo = porDia.get(fecha);
+    const cierre = barra.cierre != null && barra.cierre > 0 ? barra.cierre : previo?.cierre;
+    if (cierre == null) continue;
+    porDia.set(fecha, { cierre, volumen: (previo?.volumen ?? 0) + (barra.volumen ?? 0) });
+  }
+  return porDia;
+}
+
+/**
+ * Desde jul 2026 Yahoo entrega días "congelados" en la serie diaria de Santiago: repite el cierre
+ * anterior con volumen 0 aunque hubo transacciones (D22). Cuando hay barras intradía con volumen
+ * para ese día, se reemplaza el cierre por el último precio transado y se marca `aproximada`.
+ * El factor de ajuste por dividendos de la fecha (ajustado / cierre) se conserva.
+ */
+export function repararSerieDiaria(
+  sesiones: readonly Sesion[],
+  intradia: ReadonlyMap<string, ResumenIntradia>,
+): { sesiones: Sesion[]; reparadas: number } {
+  let reparadas = 0;
+  const resultado = sesiones.map((sesion) => {
+    const delDia = intradia.get(sesion.fecha);
+    if (sesion.volumen > 0 || !delDia || delDia.volumen <= 0) return sesion;
+    reparadas++;
+    const factor = sesion.cierre > 0 ? sesion.cierreAjustado / sesion.cierre : 1;
+    return {
+      fecha: sesion.fecha,
+      cierre: delDia.cierre,
+      cierreAjustado: delDia.cierre * factor,
+      volumen: delDia.volumen,
+      aproximada: true,
+    };
+  });
+  return { sesiones: resultado, reparadas };
+}

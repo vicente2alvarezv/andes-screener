@@ -18,6 +18,8 @@ export type ResultadoVariacion =
       variacion: number;
       /** Sesiones transcurridas entre la base y el fin. */
       sesiones: number;
+      /** La base o el fin usan un cierre aproximado (D22). */
+      aproximada: boolean;
     }
   | { ok: false; motivo: "sin-datos" | "historia-insuficiente" | "rango-invalido" };
 
@@ -72,6 +74,7 @@ export function variacionDeTramo(sesiones: readonly Sesion[], tramo: Tramo): Res
     fin,
     variacion: fin.cierreAjustado / base.cierreAjustado - 1,
     sesiones: tramo.indiceFin - tramo.indiceBase,
+    aproximada: Boolean(base.aproximada || fin.aproximada),
   };
 }
 
