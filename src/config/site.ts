@@ -10,7 +10,7 @@ export const SITE = {
   zonaHoraria: "America/Santiago",
   avisoLegal:
     "Información referencial con fines educativos. No constituye recomendación de inversión. Los datos pueden tener retraso.",
-  repositorio: "https://github.com/",
+  repositorio: "https://github.com/vicente2alvarezv/andes-screener",
 } as const;
 
 /** Clave de localStorage para el tema elegido por la persona. */
