@@ -1,0 +1,5 @@
+# Keep LF everywhere so Prettier's check passes on Windows and CI alike.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

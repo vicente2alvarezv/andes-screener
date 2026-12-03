@@ -1,0 +1,44 @@
+import { Globe } from "lucide-react";
+import type { MercadoId } from "@/config/mercados";
+import { cn } from "@/lib/utils";
+
+/**
+ * Bandera de Chile dibujada en SVG: los emojis de bandera no se ven en Windows
+ * (muestran las letras "CL"), así que no dependemos de ellos.
+ */
+function BanderaChile({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 18 12" aria-hidden="true" className={cn("h-3 w-[18px] shrink-0", className)}>
+      <clipPath id="bandera-chile-borde">
+        <rect width="18" height="12" rx="2" />
+      </clipPath>
+      <g clipPath="url(#bandera-chile-borde)">
+        <rect width="18" height="12" fill="#fff" />
+        <rect y="6" width="18" height="6" fill="#d52b1e" />
+        <rect width="6" height="6" fill="#0039a6" />
+        <path
+          d="M3 1.55l.62 1.9h2l-1.62 1.17.62 1.9L3 5.35 1.38 6.52 2 4.62.38 3.45h2z"
+          fill="#fff"
+        />
+      </g>
+      <rect
+        x="0.25"
+        y="0.25"
+        width="17.5"
+        height="11.5"
+        rx="1.75"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.18"
+        strokeWidth="0.5"
+      />
+    </svg>
+  );
+}
+
+export function IconoMercado({ mercado, className }: { mercado: MercadoId; className?: string }) {
+  if (mercado === "chile") return <BanderaChile className={className} />;
+  return (
+    <Globe aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
+  );
+}

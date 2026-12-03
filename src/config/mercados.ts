@@ -1,0 +1,54 @@
+export const MERCADO_IDS = ["chile", "internacional"] as const;
+export type MercadoId = (typeof MERCADO_IDS)[number];
+
+export interface Mercado {
+  id: MercadoId;
+  /** Nombre corto para el selector del header. */
+  nombre: string;
+  /** Título de la página del mercado. */
+  titulo: string;
+  ruta: `/${MercadoId}`;
+  moneda: "CLP" | "USD";
+  zonaHoraria: string;
+  bolsas: string;
+  indicePrincipal: string;
+  /** Tecla que lleva a este mercado (sin modificadores). */
+  atajo: string;
+}
+
+export const MERCADOS: Record<MercadoId, Mercado> = {
+  chile: {
+    id: "chile",
+    nombre: "Chile",
+    titulo: "Mercado chileno",
+    ruta: "/chile",
+    moneda: "CLP",
+    zonaHoraria: "America/Santiago",
+    bolsas: "Bolsa de Santiago",
+    indicePrincipal: "MSCI IPSA",
+    atajo: "c",
+  },
+  internacional: {
+    id: "internacional",
+    nombre: "Internacional",
+    titulo: "Mercado internacional",
+    ruta: "/internacional",
+    moneda: "USD",
+    zonaHoraria: "America/New_York",
+    bolsas: "NYSE y Nasdaq",
+    indicePrincipal: "S&P 500",
+    atajo: "i",
+  },
+};
+
+export const MERCADO_POR_DEFECTO: MercadoId = "chile";
+
+export function esMercadoId(valor: unknown): valor is MercadoId {
+  return typeof valor === "string" && (MERCADO_IDS as readonly string[]).includes(valor);
+}
+
+/** Devuelve el mercado al que pertenece una ruta (`/chile/SQM-B` → `chile`). */
+export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
+  const primerSegmento = pathname?.split("/")[1];
+  return esMercadoId(primerSegmento) ? primerSegmento : null;
+}
