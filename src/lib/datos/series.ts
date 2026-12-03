@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { FUENTE_YAHOO } from "@/config/fuentes";
+import { obtenerSerieUf } from "@/lib/providers/sii";
 import { proveedorYahoo } from "@/lib/providers/yahoo";
 import type {
   Fundamentales,
@@ -29,6 +30,13 @@ export async function obtenerFundamentalesCacheados(
   "use cache";
   cacheLife({ stale: 60, revalidate: FUENTE_YAHOO.revalidarCada, expire: 3600 });
   return proveedorYahoo.obtenerFundamentales(simbolos);
+}
+
+/** UF del SII (año en curso y anterior). Cambia una vez al día: caché de 6 horas. */
+export async function obtenerUfCacheada(añoActual: number): Promise<SerieDiaria> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 6 * 3600, expire: 24 * 3600 });
+  return obtenerSerieUf(añoActual);
 }
 
 /** Ejecuta `tarea` sobre cada elemento con un máximo de `limite` a la vez, conservando el orden. */

@@ -1,4 +1,4 @@
-import { formatearFechaHora } from "@/lib/format";
+import { formatearMomento } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ESTADOS: Record<string, { texto: string; abierto: boolean }> = {
@@ -12,12 +12,23 @@ const ESTADOS: Record<string, { texto: string; abierto: boolean }> = {
 
 interface BarraEstadoProps {
   estadoMercado: string | null;
+  /** Hora de la cotización más reciente de la bolsa. */
   actualizadoEn: string | null;
+  /** Hora en que se consultó a la fuente el dato más antiguo de la página. */
+  consultadoEn: string | null;
   fuente: { nombre: string; oficial: boolean; retrasoMinutos: number };
+  /** Instante del render, para decir "hoy" o "ayer". */
+  ahora: number;
 }
 
-/** Estado del mercado según la fuente, hora del último dato y retraso declarado, sin adornos. */
-export function BarraEstado({ estadoMercado, actualizadoEn, fuente }: BarraEstadoProps) {
+/** Estado del mercado, a qué hora se actualizaron los datos y su retraso, sin adornos. */
+export function BarraEstado({
+  estadoMercado,
+  actualizadoEn,
+  consultadoEn,
+  fuente,
+  ahora,
+}: BarraEstadoProps) {
   const estado = estadoMercado ? ESTADOS[estadoMercado] : undefined;
   return (
     <div
@@ -32,11 +43,20 @@ export function BarraEstado({ estadoMercado, actualizadoEn, fuente }: BarraEstad
             estado?.abierto ? "animate-pulse bg-positive" : "bg-neutral",
           )}
         />
-        {estado?.texto ?? "Estado desconocido"}
+        Bolsa de Santiago: {estado?.texto ?? "estado desconocido"}
       </span>
-      {actualizadoEn && <span>Última cotización: {formatearFechaHora(actualizadoEn)}</span>}
+      {consultadoEn && (
+        <span className="font-medium text-text tabular-nums" data-testid="actualizado">
+          Actualizado {formatearMomento(consultadoEn, ahora)}
+        </span>
+      )}
+      {actualizadoEn && (
+        <span className="tabular-nums">
+          Última transacción: {formatearMomento(actualizadoEn, ahora)}
+        </span>
+      )}
       <span>
-        Datos con hasta {fuente.retrasoMinutos} min de retraso · Fuente: {fuente.nombre}
+        Retraso de hasta {fuente.retrasoMinutos} min · Fuente: {fuente.nombre}
         {fuente.oficial ? "" : " (no oficial)"}
       </span>
     </div>

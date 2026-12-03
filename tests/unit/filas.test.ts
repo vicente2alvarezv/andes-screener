@@ -13,6 +13,7 @@ const serieDiaria = (precios: number[]): SerieDiaria => ({
   sesionesAproximadas: 0,
   ultimoPrecio: precios.at(-1)!,
   horaUltimoPrecio: "2026-11-03T18:00:00.000Z",
+  consultadoEn: "2026-11-03T18:02:00.000Z",
 });
 const enPesos = { origen: "CLP" as const, destino: "CLP" as const, tipos: null };
 

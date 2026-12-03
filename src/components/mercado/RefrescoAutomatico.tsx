@@ -4,24 +4,31 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Con el mercado abierto, vuelve a pedir la página al servidor cada cierto tiempo (solo si la
- * pestaña está visible). El servidor responde desde su caché, así que no multiplica las llamadas
- * a la fuente.
+ * Vuelve a pedir la página al servidor cada `cadaSegundos` mientras la pestaña está visible, y al
+ * volver a la pestaña si pasó ese tiempo. El servidor responde desde su caché, así que no
+ * multiplica las llamadas a las fuentes.
  */
-export function RefrescoAutomatico({
-  activo,
-  cadaSegundos,
-}: {
-  activo: boolean;
-  cadaSegundos: number;
-}) {
+export function RefrescoAutomatico({ cadaSegundos }: { cadaSegundos: number }) {
   const router = useRouter();
   useEffect(() => {
-    if (!activo) return;
+    let ultimo = Date.now();
+    const refrescar = () => {
+      ultimo = Date.now();
+      router.refresh();
+    };
     const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") refrescar();
     }, cadaSegundos * 1000);
-    return () => window.clearInterval(id);
-  }, [activo, cadaSegundos, router]);
+    const alVolver = () => {
+      if (document.visibilityState === "visible" && Date.now() - ultimo >= cadaSegundos * 1000) {
+        refrescar();
+      }
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [cadaSegundos, router]);
   return null;
 }

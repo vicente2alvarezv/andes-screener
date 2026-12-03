@@ -117,6 +117,33 @@ export function formatearHora(instante: Date | number | string): string {
   return partesEnSantiago(instante).hora;
 }
 
+/**
+ * Instante relativo al día de hoy en Chile: `hoy, 16:42`, `ayer, 16:42` o `1 dic, 16:42`
+ * (con año solo si es de otro año).
+ */
+export function formatearMomento(
+  instante: Date | number | string,
+  ahora: Date | number = Date.now(),
+): string {
+  const p = partesEnSantiago(instante);
+  const hoy = partesEnSantiago(ahora);
+  const ayer = partesEnSantiago(new Date(ahora).getTime() - 86_400_000);
+  const mismoDia = (a: typeof p, b: typeof p) =>
+    a.dia === b.dia && a.mes === b.mes && a.año === b.año;
+  if (mismoDia(p, hoy)) return `hoy, ${p.hora}`;
+  if (mismoDia(p, ayer)) return `ayer, ${p.hora}`;
+  return p.año === hoy.año
+    ? `${p.dia} ${p.mes}, ${p.hora}`
+    : `${p.dia} ${p.mes} ${p.año}, ${p.hora}`;
+}
+
+/** Cambio de una tasa en puntos base: `+12 pb`, `−3 pb`, `0 pb`. */
+export function formatearPuntosBase(pb: number): string {
+  const redondeado = Math.round(pb);
+  if (redondeado === 0) return "0 pb";
+  return `${redondeado > 0 ? "+" : MENOS}${formatearNumero(Math.abs(redondeado))} pb`;
+}
+
 /** Fecha de calendario `AAAA-MM-DD` (una sesión, sin hora): `3 dic 2026`. */
 export function formatearFecha(fechaIso: string): string {
   const [año, mes, dia] = fechaIso.split("-").map(Number);

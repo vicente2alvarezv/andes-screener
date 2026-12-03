@@ -13,6 +13,8 @@ export interface SerieDiaria {
   /** Último precio y su hora (ISO), según el proveedor. */
   ultimoPrecio: number | null;
   horaUltimoPrecio: string | null;
+  /** Cuándo se le pidió la serie a la fuente (ISO). Con caché, puede ser hasta 2 min atrás. */
+  consultadoEn: string;
 }
 
 export type RangoHistorico = "1y" | "2y" | "5y";

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { CONFIG_NOTICIAS } from "@/config/noticias";
+import { CONFIG_SORPRESA } from "@/config/sorpresa";
 import { SITE } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -6,21 +8,47 @@ export const metadata: Metadata = {
   description: "De dónde vienen los datos de Andes, con qué retraso y cómo se calculan.",
 };
 
-const FUENTES_PREVISTAS = [
+const FUENTES = [
   {
-    nombre: "Yahoo Finance (vía la librería yahoo-finance2)",
-    uso: "Precios, históricos y métricas de acciones de Chile y EE.UU.",
-    nota: "Fuente no oficial. Declara un retraso de 20 min para la Bolsa de Santiago y de 15 min para EE.UU.",
+    nombre: "Yahoo Finance (no oficial)",
+    uso: "Precios, históricos, capitalización, P/U y dividendos de las acciones; MSCI IPSA, dólar de mercado, cobre, S&P 500, DXY, petróleo WTI, oro, bono a 10 años de EE.UU. y el ETF de Chile en Nueva York.",
+    nota: "Declara hasta 20 min de retraso para la Bolsa de Santiago y 15 min para EE.UU. Se consulta como máximo cada 2 minutos.",
   },
   {
-    nombre: "API de la CMF y mindicador.cl",
-    uso: "Dólar observado, UF y euro.",
-    nota: "Valores oficiales publicados una vez al día.",
+    nombre: "Servicio de Impuestos Internos (SII)",
+    uso: "Valor oficial de la UF, desde su tabla anual pública.",
+    nota: "La UF se fija por adelantado: solo se muestra hasta el día de hoy.",
   },
   {
-    nombre: "Feeds RSS de medios económicos",
-    uso: "Noticias de cada mercado, con enlace a la fuente original.",
-    nota: "Solo se muestran título, extracto entregado por el medio y enlace.",
+    nombre: "Diario Financiero, La Tercera Pulso y Cooperativa (RSS)",
+    uso: "Noticias económicas, con enlace al medio.",
+    nota: "Solo se muestran titular, medio y hora. Los feeds se revisan cada 5 minutos.",
+  },
+] as const;
+
+const METODOLOGIA = [
+  {
+    titulo: "Variación por periodo",
+    texto:
+      "Se mide con cierres ajustados por dividendos y contando sesiones de la propia acción: 1S = 5, 1M = 21, 3M = 63 y 1A = 252 sesiones; YTD parte del último cierre del año anterior. La UF, que existe todos los días, usa días corridos.",
+  },
+  {
+    titulo: "Cierres aproximados (≈)",
+    texto:
+      "Desde julio de 2026 Yahoo entrega algunos días de la Bolsa de Santiago con el cierre anterior repetido y volumen cero. Esos días se reconstruyen con el último precio transado del día y la cifra se marca con ≈. El MSCI IPSA, que en Yahoo no tiene historia diaria, se arma igual desde el 1 de septiembre de 2026.",
+  },
+  {
+    titulo: "Sorpresa (σ)",
+    texto: `Cuántas desviaciones típicas se movió una acción frente a su propia volatilidad diaria de las ${CONFIG_SORPRESA.ventanaVolatilidad} sesiones previas (mínimo ${CONFIG_SORPRESA.minimoObservaciones} datos). Un +2σ es un movimiento poco habitual para esa acción, no una predicción.`,
+  },
+  {
+    titulo: "Noticias que más afectan a las empresas",
+    texto: `Se eligen por reglas, no por IA. Entran solo noticias de las últimas ${CONFIG_NOTICIAS.ventanaHoras} horas que nombran a alguna empresa del MSCI IPSA (con criterio conservador: "Santander" a secas no cuenta, porque puede ser el grupo español). Suman puntos: cada empresa mencionada, temas que suelen mover una acción (resultados, dividendos, fusiones, reguladores…), cada medio adicional que publica lo mismo y que la acción se mueva fuera de lo común ese día. Lo reciente pesa más. Las notas que nombran a más de ${CONFIG_NOTICIAS.maximoEmpresasPorNoticia} empresas (rankings, carteras recomendadas) no entran, y una empresa aparece una sola vez entre las destacadas.`,
+  },
+  {
+    titulo: "Hora de actualización",
+    texto:
+      "“Actualizado” es la hora en que se consultó a la fuente el dato más antiguo de la página; “Última transacción”, la hora del último precio que informa la Bolsa. Con la bolsa abierta la página se refresca sola cada 2 minutos, y cada 5 minutos cuando cierra.",
   },
 ] as const;
 
@@ -31,13 +59,13 @@ export default function PaginaAcerca() {
         Fuentes y metodología
       </h1>
       <p className="mt-3 text-md text-text-muted">
-        {SITE.nombreCompleto} está en construcción. Esta página se completará a medida que cada
-        fuente quede conectada y verificada. Por ahora la aplicación no muestra datos de mercado.
+        Todo lo que muestra {SITE.nombreCompleto} sale de las fuentes de abajo. Si una fuente no
+        responde, la página lo dice y no completa el dato.
       </p>
 
-      <h2 className="mt-10 text-lg font-semibold text-text">Fuentes previstas</h2>
+      <h2 className="mt-10 text-lg font-semibold text-text">Fuentes</h2>
       <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface">
-        {FUENTES_PREVISTAS.map((fuente) => (
+        {FUENTES.map((fuente) => (
           <li key={fuente.nombre} className="px-4 py-3.5">
             <p className="text-sm font-medium text-text">{fuente.nombre}</p>
             <p className="mt-0.5 text-sm text-text-muted">{fuente.uso}</p>
@@ -45,6 +73,16 @@ export default function PaginaAcerca() {
           </li>
         ))}
       </ul>
+
+      <h2 className="mt-10 text-lg font-semibold text-text">Cómo se calcula</h2>
+      <dl className="mt-4 flex flex-col gap-5">
+        {METODOLOGIA.map((m) => (
+          <div key={m.titulo}>
+            <dt className="text-sm font-medium text-text">{m.titulo}</dt>
+            <dd className="mt-1 text-sm text-text-muted">{m.texto}</dd>
+          </div>
+        ))}
+      </dl>
 
       <h2 className="mt-10 text-lg font-semibold text-text">Aviso</h2>
       <p className="mt-3 text-sm text-text-muted">{SITE.avisoLegal}</p>

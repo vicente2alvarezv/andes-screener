@@ -25,7 +25,7 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   propios cierres diarios desde el primer día y muestra "—" en los periodos que aún no tienen datos.
   No se reconstruye el índice por cuenta propia (los pesos free float no son públicos en detalle).
 
-### D3 · Dólar y UF desde la API de la CMF, mindicador.cl como respaldo
+### D3 · Dólar y UF desde la API de la CMF, mindicador.cl como respaldo (UF: ver D26)
 
 - mindicador.cl respondió 500 el 2026-12-03: no puede ser la única fuente.
 - El cobre se toma de Yahoo `HG=F` (futuro COMEX, USD/lb) y se rotula como tal.
@@ -102,6 +102,47 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   confirmar el horario oficial (D7).
 - **Refresco:** con el mercado abierto, `router.refresh()` cada 2 min si la pestaña está visible;
   el servidor responde desde su caché.
+
+### D25 · Hora de actualización visible
+
+- La barra de estado dice "Actualizado hoy, 16:42": la hora en que se consultó a la fuente el dato
+  más antiguo de la página (con caché, hasta 2 min atrás), además de la última transacción. Cada
+  indicador dice la hora de su último dato si es del mismo día; si no, la fecha.
+- La página se refresca sola cada 2 min con la bolsa abierta y cada 5 min con la bolsa cerrada
+  (dólar, cobre y noticias siguen cambiando), siempre que la pestaña esté visible.
+
+### D26 · Más indicadores, solo los que cuadran
+
+- Chile: MSCI IPSA, Chile en NY (ETF ECH), dólar, UF y cobre. Mundo: S&P 500, DXY, petróleo WTI,
+  oro y bono del Tesoro a 10 años (su cambio va en puntos base, sin color).
+- **UF desde el SII** (`sii.cl/valores_y_fechas/uf/ufAAAA.htm`): oficial, pública y sin clave. Se
+  corta en la fecha de hoy porque la tabla trae días futuros ya fijados. Sus periodos se miden en
+  días corridos. Reemplaza a mindicador.cl (sin respuesta) y a la API de la CMF (requiere clave),
+  y habilita el lente UF de la API.
+- **Descartados tras verificarlos el 2026-12-03:** `EURCLP=X` (+1,31 % el día en que el euro bajó
+  0,33 % frente al dólar y el dólar subió 0,21 %: no cuadra) y `BZ=F` (Brent "Last Day Financial",
+  poco volumen, −5,4 % cuando la prensa informaba −2 %). `CLF=X` existe pero con 4 decimales, sin
+  precisión suficiente para la UF. El ETF `LIT` no se usa como "litio": son empresas, no el precio.
+
+### D27 · Noticias por reglas, sin base de datos ni IA (Fase 4, primera versión)
+
+- Feeds RSS verificados: Diario Financiero, La Tercera Pulso y Cooperativa Economía (Emol, BioBio
+  y El Mostrador no tienen feed válido). Se piden a demanda con caché de 5 min, validados con Zod;
+  un medio caído no bota a los demás y la página dice cuál no respondió.
+- Solo titular, medio, hora y enlace: nunca el texto de la nota. La bajada se usa para etiquetar.
+- "Lo que más afecta a las empresas" (top 5): noticias de las últimas 36 h que nombran a una
+  empresa del universo, con puntaje transparente (empresas, temas, medios, σ del día, antigüedad)
+  y la razón visible. Alias conservadores en `config/noticias.ts`. Notas con más de 3 empresas
+  (rankings) no entran y cada empresa aparece una vez, para que el top no se repita.
+- Pendiente para cuando exista Supabase: guardar las notas para tener historial y la ficha por
+  empresa. La IA (Fase 6) podría resumir, pero requiere aprobar su costo.
+
+### D28 · Filtro por sector y CSV
+
+- `?sector=` filtra solo la tabla (el mapa de calor sigue mostrando todo el mercado) y no se
+  arrastra al cambiar de mercado. El CSV sale de `/api/cotizaciones?formato=csv` con el mismo
+  sector y orden: separador `;`, coma decimal y BOM, para que Excel en Chile lo abra bien. Textos
+  que parten con `=`, `+`, `-` o `@` se neutralizan.
 
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 

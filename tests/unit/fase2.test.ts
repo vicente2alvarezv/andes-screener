@@ -83,11 +83,16 @@ describe("orden de la tabla", () => {
 });
 
 describe("indicadores", () => {
-  const uf = INDICADORES_CHILE.find((i) => i.codigo === "uf")!;
   const ipsa = INDICADORES_CHILE.find((i) => i.codigo === "ipsa")!;
+  const sinFuente = {
+    ...ipsa,
+    codigo: "x",
+    fuente: null,
+    motivoSinFuente: "Sin fuente disponible: requiere clave.",
+  };
 
   it("un indicador sin fuente lo dice y no muestra valor", () => {
-    const t = calcularIndicador(uf, null, "1D");
+    const t = calcularIndicador(sinFuente, null, "1D");
     expect(t.valor).toBeNull();
     expect(t.motivo).toMatch(/Sin fuente/);
   });
@@ -105,6 +110,7 @@ describe("indicadores", () => {
       sesionesAproximadas: 0,
       ultimoPrecio: 5200,
       horaUltimoPrecio: null,
+      consultadoEn: "2026-12-03T15:00:00.000Z",
     };
     const t = calcularIndicador(ipsa, serieDiaria, "1A");
     expect(t).toMatchObject({ valor: 5200, variacion: null });

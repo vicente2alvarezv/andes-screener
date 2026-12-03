@@ -92,6 +92,7 @@ export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: st
     ultimoPrecio: meta.regularMarketPrice ?? null,
     horaUltimoPrecio:
       meta.regularMarketTime != null ? new Date(meta.regularMarketTime * 1000).toISOString() : null,
+    consultadoEn: new Date().toISOString(),
   };
 }
 

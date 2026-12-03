@@ -18,7 +18,7 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
 | Fuente de precios gratuita para Chile | Solo Yahoo (no oficial) cubre Santiago gratis                  | Interfaz `MarketDataProvider`, caché, plan B pagado (EODHD)                  |
 | Histórico del IPSA                    | Yahoo no tiene histórico diario del MSCI IPSA                  | Buscar descarga oficial; si no, serie propia desde el primer cierre guardado |
 | Composición del IPSA                  | Pasó a MSCI el 1 sep 2026, sin número fijo de acciones         | Cargar la lista oficial vigente en la Fase 1                                 |
-| mindicador.cl                         | Respondió 500 el 2026-12-03                                    | API de la CMF como fuente principal                                          |
+| mindicador.cl                         | Respondió 500 el 2026-12-03                                    | UF desde la tabla oficial del SII (D26)                                      |
 | Horario Bolsa de Santiago             | Nueva plataforma desde jul 2026; horario oficial no confirmado | Configuración editable; confirmar con circular oficial                       |
 | Cron gratuito de Vercel               | Solo 1 vez al día, ±59 min                                     | GitHub Actions para jobs                                                     |
 | Hechos esenciales CMF                 | No hay API oficial                                             | Enlace directo a la CMF en la ficha                                          |
@@ -51,10 +51,16 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
   - [x] Barra de estado, tira de indicadores (MSCI IPSA, dólar, cobre; UF sin fuente), mapa de
         calor por sector con modo σ, lista por sector en celular, rankings con "lo inusual",
         tabla ordenable por URL y refresco cada 2 min con el mercado abierto.
-  - [ ] Filtros, selector de columnas, exportar CSV, tooltip enriquecido, selector de moneda.
+  - [x] Hora de actualización visible, 9 indicadores verificados (UF oficial del SII), filtro por
+        sector y exportar CSV.
+  - [ ] Más filtros (capitalización, variación, P/U, dividendo), selector de columnas, tooltip
+        enriquecido y selector de moneda en la interfaz (la API ya acepta `moneda=usd|uf`).
 - [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS. Series
       `^GSPC`, ETF sectoriales y `^TNX`. Idea 3 en Internacional e idea 4 (puente Santiago–NY).
 - [ ] **Fase 4 · Noticias**: ingesta RSS, deduplicación y etiquetado conservador de tickers.
+  - [x] Chile: DF, Pulso y Cooperativa con caché de 5 min, agrupación de la misma noticia, top 5
+        por reglas con su razón y últimas noticias (D27).
+  - [ ] Guardar en Supabase (historial y noticias por empresa) y feeds de EE.UU.
 - [ ] **Fase 5 · Ficha de acción** y buscador global (Cmd/Ctrl+K). Idea 2 (descomposición del
       movimiento, `?color=propio`, columnas β) y panel ADR.
 - [ ] **Fase 5B · Máquina del tiempo** (idea 5): `?fecha=`, `?desde=`/`?hasta=`, eventos
@@ -65,9 +71,7 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
 
 ## Pendientes explícitos
 
-- Conectar el repositorio de GitHub (ya público) a Vercel.
 - Confirmar si la revisión del MSCI IPSA vigente desde el 1 dic 2026 cambió la nómina (D23).
-- Fuente para la UF: sin ella, el lente UF responde "sin tipo de cambio" (no inventa).
 - Crear el proyecto de Supabase (Fase 1).
 - Solicitar la API key de la CMF (Fase 2).
 - API key de Anthropic con saldo (Fase 6). Sin ella, la app funciona sin IA.

@@ -6,6 +6,8 @@ export const FUENTE_YAHOO = {
   retrasoMinutos: { chile: 20, internacional: 15 },
   /** Cada cuánto se vuelve a pedir una serie mientras hay visitas (segundos). */
   revalidarCada: 120,
+  /** Con la bolsa cerrada, la página se refresca cada 5 min (dólar, cobre y noticias siguen). */
+  refrescoConBolsaCerrada: 300,
   tiempoMaximoMs: 8000,
   /** Peticiones simultáneas máximas a Yahoo, para no gatillar sus límites. */
   concurrencia: 4,
