@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { INDICADORES_CHILE } from "@/config/indicadores";
 import { fechaBaseCalendario } from "@/lib/calculos/fechas-base";
+import { SECTORES_CHILE } from "@/config/universo-chile";
 import { filasACsv } from "@/lib/csv";
 import type { FilaVariacion } from "@/lib/datos/filas";
 import { calcularIndicador } from "@/lib/datos/indicadores";
@@ -120,9 +121,9 @@ describe("tasas en puntos base", () => {
 
 describe("filtro por sector y CSV", () => {
   it("un sector desconocido equivale a todos", () => {
-    expect(leerSector("Financiero")).toBe("Financiero");
-    expect(leerSector("Bitcoin")).toBeNull();
-    expect(leerSector(null)).toBeNull();
+    expect(leerSector("Financiero", SECTORES_CHILE)).toBe("Financiero");
+    expect(leerSector("Bitcoin", SECTORES_CHILE)).toBeNull();
+    expect(leerSector(null, SECTORES_CHILE)).toBeNull();
   });
 
   it("el CSV usa ; y coma decimal, deja vacío lo que no hay y neutraliza fórmulas", () => {
@@ -144,7 +145,7 @@ describe("filtro por sector y CSV", () => {
       fechaBase: "2026-12-02",
       fechaFin: "2026-12-03",
     } as unknown as FilaVariacion;
-    const [bom, ...resto] = filasACsv([fila], "1D");
+    const [bom, ...resto] = filasACsv([fila], "1D", "CLP");
     expect(bom).toBe("﻿");
     const lineas = resto.join("").trim().split("\r\n");
     expect(lineas[0]).toContain("Variación % (1 día)");

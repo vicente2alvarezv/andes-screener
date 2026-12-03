@@ -16,11 +16,11 @@ const FUENTES = [
   },
   {
     nombre: "Servicio de Impuestos Internos (SII)",
-    uso: "Valor oficial de la UF, desde su tabla anual pública.",
-    nota: "La UF se fija por adelantado: solo se muestra hasta el día de hoy.",
+    uso: "Valor oficial de la UF y dólar observado, desde sus tablas anuales públicas.",
+    nota: "La UF se muestra hasta el día de hoy. El dólar observado se publica con uno o dos días de desfase.",
   },
   {
-    nombre: "Diario Financiero, La Tercera Pulso y Cooperativa (RSS)",
+    nombre: "Diario Financiero, La Tercera Pulso, Cooperativa, CNBC y MarketWatch (RSS)",
     uso: "Noticias económicas, con enlace al medio.",
     nota: "Solo se muestran titular, medio y hora. Los feeds se revisan cada 5 minutos.",
   },
@@ -43,12 +43,12 @@ const METODOLOGIA = [
   },
   {
     titulo: "Noticias que más afectan a las empresas",
-    texto: `Se eligen por reglas, no por IA. Entran solo noticias de las últimas ${CONFIG_NOTICIAS.ventanaHoras} horas que nombran a alguna empresa del MSCI IPSA (con criterio conservador: "Santander" a secas no cuenta, porque puede ser el grupo español). Suman puntos: cada empresa mencionada, temas que suelen mover una acción (resultados, dividendos, fusiones, reguladores…), cada medio adicional que publica lo mismo y que la acción se mueva fuera de lo común ese día. Lo reciente pesa más. Las notas que nombran a más de ${CONFIG_NOTICIAS.maximoEmpresasPorNoticia} empresas (rankings, carteras recomendadas) no entran, y una empresa aparece una sola vez entre las destacadas.`,
+    texto: `Se eligen por reglas, no por IA. Entran solo noticias de las últimas ${CONFIG_NOTICIAS.ventanaHoras} horas que nombran a alguna empresa del mercado (con criterio conservador: "Santander" a secas no cuenta, porque puede ser el grupo español). Suman puntos: cada empresa mencionada, temas que suelen mover una acción (resultados, dividendos, fusiones, reguladores…), cada medio adicional que publica lo mismo y que la acción se mueva fuera de lo común ese día. Lo reciente pesa más. Las notas que nombran a más de ${CONFIG_NOTICIAS.maximoEmpresasPorNoticia} empresas (rankings, carteras recomendadas) no entran, y una empresa aparece una sola vez entre las destacadas.`,
   },
   {
     titulo: "Hora de actualización",
     texto:
-      "“Actualizado” es la hora en que se consultó a la fuente el dato más antiguo de la página; “Última transacción”, la hora del último precio que informa la Bolsa. Con la bolsa abierta la página se refresca sola cada 2 minutos, y cada 5 minutos cuando cierra.",
+      "“Actualizado” es la hora en que se consultó a la fuente el dato más antiguo de la página; “Última transacción”, la hora del último precio que informa la Bolsa. La página se refresca sola: en Chile cada 2 minutos con la bolsa abierta y cada 5 cuando cierra; en EE.UU., cada 3 y cada 15.",
   },
 ] as const;
 

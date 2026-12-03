@@ -2,6 +2,17 @@
  * Una sesión bursátil de una serie diaria. `fecha` es la fecha de la sesión en la zona horaria de
  * su bolsa, en formato ISO `AAAA-MM-DD` (así las fechas se comparan como texto).
  */
+/** Una acción del universo de un mercado. */
+export interface Empresa {
+  ticker: string;
+  simboloYahoo: string;
+  nombre: string;
+  nombreCorto: string;
+  sector: string;
+  /** Bolsa de EE.UU. donde cotiza, para el enlace a Google Finance. */
+  bolsa?: "NASDAQ" | "NYSE";
+}
+
 export interface Sesion {
   fecha: string;
   /** Cierre tal como se transó. */

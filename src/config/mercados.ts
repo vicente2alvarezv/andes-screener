@@ -30,8 +30,8 @@ export const MERCADOS: Record<MercadoId, Mercado> = {
   },
   internacional: {
     id: "internacional",
-    nombre: "Internacional",
-    titulo: "Mercado internacional",
+    nombre: "EE.UU.",
+    titulo: "Mercado de Estados Unidos",
     ruta: "/internacional",
     moneda: "USD",
     zonaHoraria: "America/New_York",

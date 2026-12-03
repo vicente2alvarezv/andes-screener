@@ -1,5 +1,6 @@
 import { NOMBRE_PERIODO, type Periodo } from "@/config/periodos";
 import type { FilaVariacion } from "@/lib/datos/filas";
+import type { MonedaNativa } from "@/types/mercado";
 
 /**
  * CSV de la tabla para abrir en Excel con configuración chilena: separador `;`, coma decimal y
@@ -18,18 +19,22 @@ function celda(valor: string): string {
   return /[";\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
 }
 
-export function filasACsv(filas: readonly FilaVariacion[], periodo: Periodo): string {
+export function filasACsv(
+  filas: readonly FilaVariacion[],
+  periodo: Periodo,
+  moneda: MonedaNativa,
+): string {
   const encabezado = [
     "Ticker",
     "Nombre",
     "Sector",
-    "Precio (CLP)",
+    `Precio (${moneda})`,
     `Variación % (${NOMBRE_PERIODO[periodo]})`,
     "Variación aproximada",
     "Sorpresa (σ)",
     "Volumen relativo",
-    "Monto transado (CLP)",
-    "Capitalización (CLP)",
+    `Monto transado (${moneda})`,
+    `Capitalización (${moneda})`,
     "P/U",
     "Dividend yield %",
     "Mínimo 52 semanas",

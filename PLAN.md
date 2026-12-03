@@ -55,13 +55,15 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
         sector y exportar CSV.
   - [ ] Más filtros (capitalización, variación, P/U, dividendo), selector de columnas, tooltip
         enriquecido y selector de moneda en la interfaz (la API ya acepta `moneda=usd|uf`).
-- [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS. Series
-      `^GSPC`, ETF sectoriales y `^TNX`. Idea 3 en Internacional e idea 4 (puente Santiago–NY).
+- [ ] **Fase 3 · Página de EE.UU.**: ~100 mayores del S&P 500 con sectores GICS. Series
+      `^GSPC`, ETF sectoriales y `^TNX`. Idea 3 en EE.UU. e idea 4 (puente Santiago–NY).
+  - [x] Universo, indicadores, mapa de calor, rankings, noticias y tabla con datos reales (D30).
+  - [ ] ETF sectoriales, selector de moneda e idea 4.
 - [ ] **Fase 4 · Noticias**: ingesta RSS, deduplicación y etiquetado conservador de tickers.
   - [x] Chile: DF, Pulso y Cooperativa con caché de 5 min, agrupación de la misma noticia, top 5
         por reglas con su razón y últimas noticias (D27).
   - [ ] Guardar en Supabase (historial y noticias por empresa) y feeds de EE.UU.
-- [ ] **Fase 5 · Ficha de acción** y buscador global (Cmd/Ctrl+K). Idea 2 (descomposición del
+- [ ] **Fase 5 · Ficha de acción** (primera versión lista, D31) y buscador global (Cmd/Ctrl+K). Idea 2 (descomposición del
       movimiento, `?color=propio`, columnas β) y panel ADR.
 - [ ] **Fase 5B · Máquina del tiempo** (idea 5): `?fecha=`, `?desde=`/`?hasta=`, eventos
       verificados y reproducción del mapa sin saltos de layout.

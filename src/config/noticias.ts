@@ -3,6 +3,9 @@
  * empresas del universo. La selección es por reglas explícitas, no por IA, y cada noticia destacada
  * dice por qué está ahí. Solo se muestran titular, medio, hora y enlace (nunca el texto completo).
  */
+import type { MercadoId } from "./mercados";
+import { UNIVERSO_USA } from "./universo-usa";
+
 export interface FuenteNoticias {
   id: string;
   nombre: string;
@@ -104,9 +107,11 @@ export const TEMAS_RELEVANTES: readonly { nombre: string; patron: RegExp }[] = [
  * (puede ser el grupo español), ni "Latam" (también es "Latinoamérica") sin contexto de aerolínea.
  * Se busca en el texto original, respetando mayúsculas.
  */
-export const ALIAS_EMPRESAS: Readonly<
+export type AliasEmpresas = Readonly<
   Record<string, readonly { patron: RegExp; requiere?: RegExp }[]>
-> = {
+>;
+
+export const ALIAS_EMPRESAS: AliasEmpresas = {
   "AGUAS-A": [{ patron: /Aguas Andinas/ }],
   "ANDINA-B": [{ patron: /Embotelladora Andina|Coca-Cola Andina|Andina-B/ }],
   BCI: [{ patron: /\bBci\b|\bBCI\b|Banco de Crédito e Inversiones/ }],
@@ -144,4 +149,121 @@ export const ALIAS_EMPRESAS: Readonly<
   SMU: [{ patron: /\bSMU\b|Unimarc/ }],
   "SQM-B": [{ patron: /\bSQM\b|Soquimich/ }],
   VAPORES: [{ patron: /Sudamericana de Vapores|\bCSAV\b|\bVapores\b/ }],
+};
+
+export const FUENTES_NOTICIAS_USA: readonly FuenteNoticias[] = [
+  {
+    id: "cnbc",
+    nombre: "CNBC",
+    nombreCorto: "CNBC",
+    url: "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+  },
+  {
+    id: "cnbc-resultados",
+    nombre: "CNBC Earnings",
+    nombreCorto: "CNBC Earnings",
+    url: "https://www.cnbc.com/id/15839135/device/rss/rss.html",
+  },
+  {
+    id: "marketwatch",
+    nombre: "MarketWatch",
+    nombreCorto: "MarketWatch",
+    url: "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+  },
+];
+
+const TEMAS_USA: typeof TEMAS_RELEVANTES = [
+  {
+    nombre: "resultados",
+    patron: /\b(earnings|revenue|profits?|sales|guidance|forecast|quarter(ly)?|outlook)\b/,
+  },
+  { nombre: "dividendos", patron: /\b(dividends?|buybacks?)\b/ },
+  {
+    nombre: "compra, venta o fusión",
+    patron: /\b(merger|acquir\w+|acquisition|takeover|to buy|spin-?off)\b/,
+  },
+  { nombre: "financiamiento", patron: /\b(ipo|share sale|bond sale|stock offering)\b/ },
+  {
+    nombre: "regulador o tribunales",
+    patron: /\b(sec|ftc|doj|fda|antitrust|lawsuit|sues|sued|fined|probe|recalls?|hearing)\b/,
+  },
+  { nombre: "gobierno corporativo", patron: /\b(ceo|cfo|steps down|resigns|board)\b/ },
+  { nombre: "analistas", patron: /\b(upgrades?|downgrades?|price target)\b/ },
+  { nombre: "operación", patron: /\b(strike|layoffs|outage|cyberattack|hack)\b/ },
+];
+
+/** Los bancos aparecen como analistas de otras empresas: solo cuentan si la noticia es de ellos. */
+const banco = (nombre: string) =>
+  new RegExp(
+    `(?:${nombre})(?:['’]s)? (?:earnings|profit|revenue|results|CEO|shares|stock|dividend|to buy|to acquire|cuts|fined)`,
+  );
+
+/** Nombres que no sirven tal cual para buscar en un titular. */
+const ALIAS_PROPIOS_USA: Record<string, RegExp> = {
+  GOOGL: /\bAlphabet\b|\bGoogle\b/,
+  META: /\bMeta\b/,
+  LLY: /\bEli Lilly\b|\bLilly\b/,
+  "BRK.B": /\bBerkshire\b/,
+  UNH: /UnitedHealth/,
+  GILD: /\bGilead\b/,
+  ABT: /\bAbbott\b/,
+  ANET: /\bArista\b/,
+  JNJ: /Johnson & Johnson|\bJ&J\b/,
+  MU: /\bMicron\b/,
+  V: /\bVisa(?:['’]s)? (?:earnings|profit|shares|stock|results|CEO)|Visa and Mastercard/,
+  XOM: /\bExxon/,
+  KO: /Coca-Cola/,
+  PG: /Procter|\bP&G\b/,
+  GE: /\bGE Aerospace\b/,
+  DE: /\bDeere\b/,
+  DIS: /\bDisney\b/,
+  HD: /Home Depot/,
+  MCD: /McDonald['’]s/,
+  LOW: /\bLowe['’]s\b/,
+  MRK: /\bMerck\b/,
+  TMUS: /T-Mobile/,
+  T: /\bAT&T\b/,
+  PGR: /Progressive Corp/,
+  ADP: /Automatic Data Processing|\bADP (?:shares|stock)/,
+  AMD: /\bAMD\b|Advanced Micro/,
+  JPM: banco("JPMorgan(?: Chase)?"),
+  BAC: banco("Bank of America|BofA"),
+  MS: banco("Morgan Stanley"),
+  GS: banco("Goldman(?: Sachs)?"),
+  WFC: banco("Wells Fargo"),
+  C: banco("Citigroup|Citi"),
+  SCHW: banco("(?:Charles )?Schwab"),
+};
+
+const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const ALIAS_USA: AliasEmpresas = Object.fromEntries(
+  UNIVERSO_USA.map((e) => [
+    e.ticker,
+    [{ patron: ALIAS_PROPIOS_USA[e.ticker] ?? new RegExp(`\\b${escapar(e.nombreCorto)}\\b`) }],
+  ]),
+);
+
+/** Cómo se eligen y etiquetan las noticias de un mercado. */
+export interface ReglasNoticias {
+  alias: AliasEmpresas;
+  temas: typeof TEMAS_RELEVANTES;
+  /** Buscar empresas solo en el titular (los resúmenes en inglés nombran muchas de pasada). */
+  soloTitular: boolean;
+}
+
+export const NOTICIAS: Record<
+  MercadoId,
+  { fuentes: readonly FuenteNoticias[]; reglas: ReglasNoticias; nota: string }
+> = {
+  chile: {
+    fuentes: FUENTES_NOTICIAS_CHILE,
+    reglas: { alias: ALIAS_EMPRESAS, temas: TEMAS_RELEVANTES, soloTitular: false },
+    nota: "Titulares de Diario Financiero, La Tercera Pulso y Cooperativa",
+  },
+  internacional: {
+    fuentes: FUENTES_NOTICIAS_USA,
+    reglas: { alias: ALIAS_USA, temas: TEMAS_USA, soloTitular: true },
+    nota: "Titulares en inglés de CNBC y MarketWatch",
+  },
 };

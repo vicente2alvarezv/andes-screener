@@ -1,5 +1,6 @@
-import type { MovimientoHoy } from "@/lib/datos/mercado-chile";
-import { obtenerNoticiasChile } from "@/lib/datos/noticias";
+import type { MercadoId } from "@/config/mercados";
+import type { MovimientoHoy } from "@/lib/datos/mercado";
+import { obtenerNoticias } from "@/lib/datos/noticias";
 import { Noticias } from "./Noticias";
 
 /**
@@ -7,16 +8,18 @@ import { Noticias } from "./Noticias";
  * filas del día (1D) para saber qué empresas mencionadas se mueven fuera de lo común hoy.
  */
 export async function SeccionNoticias({
+  mercado,
   filasHoy,
   ahora,
 }: {
+  mercado: MercadoId;
   filasHoy: readonly MovimientoHoy[];
   ahora: number;
 }) {
   const porTicker = new Map(filasHoy.map((f) => [f.ticker, f]));
   const sorpresa = new Map(filasHoy.map((f) => [f.ticker, f.sorpresa]));
-  const noticias = await obtenerNoticiasChile(sorpresa, ahora);
-  return <Noticias noticias={noticias} filasHoy={porTicker} ahora={ahora} />;
+  const noticias = await obtenerNoticias(mercado, sorpresa, ahora);
+  return <Noticias mercado={mercado} noticias={noticias} filasHoy={porTicker} ahora={ahora} />;
 }
 
 export function EsqueletoNoticias() {

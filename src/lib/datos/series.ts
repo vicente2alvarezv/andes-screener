@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { FUENTE_YAHOO } from "@/config/fuentes";
 import { obtenerSerieUf } from "@/lib/providers/sii";
 import { proveedorYahoo } from "@/lib/providers/yahoo";
 import type {
@@ -36,7 +37,13 @@ export function obtenerSerie(
 /** Capitalización, P/U, dividendos y 52 semanas de varios símbolos en una sola petición. */
 export function obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {
   return recordar(`fundamentales:${simbolos.join(",")}`, () =>
-    proveedorYahoo.obtenerFundamentales(simbolos),
+    // La librería no tiene tiempo máximo: una visita quedó colgada 300 s esperándola (D29).
+    Promise.race([
+      proveedorYahoo.obtenerFundamentales(simbolos),
+      new Promise<never>((_, rechazar) =>
+        setTimeout(() => rechazar(new Error("sin respuesta")), FUENTE_YAHOO.tiempoMaximoMs),
+      ),
+    ]),
   );
 }
 

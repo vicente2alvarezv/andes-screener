@@ -1,19 +1,21 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { Suspense } from "react";
-import { FUENTE_YAHOO } from "@/config/fuentes";
+import { DEFINICIONES, segundosRefresco } from "@/config/definiciones";
 import { esModoColor, type ModoColor } from "@/config/heatmap";
-import { MERCADOS } from "@/config/mercados";
-import { SECTORES_CHILE } from "@/config/universo-chile";
-import { obtenerMercadoChile } from "@/lib/datos/mercado-chile";
+import { MERCADOS, type MercadoId } from "@/config/mercados";
+import { NOMBRE_PERIODO } from "@/config/periodos";
+import { obtenerMercado } from "@/lib/datos/mercado";
 import { filtrarPorSector, leerSector } from "@/lib/filtros";
 import { leerOrden } from "@/lib/orden";
 import { hrefConParam, leerPeriodo } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 import { ControlSegmentado } from "@/components/ui/control-segmentado";
 import { BarraEstado } from "./BarraEstado";
+import { FichaAccion } from "./FichaAccion";
 import { MapaCalor } from "./MapaCalor";
 import { Panel } from "./Panel";
+import { PanelDolar } from "./PanelDolar";
 import { Rankings } from "./Rankings";
 import { RefrescoAutomatico } from "./RefrescoAutomatico";
 import { EsqueletoNoticias, SeccionNoticias } from "./SeccionNoticias";
@@ -30,22 +32,28 @@ function aURLSearchParams(crudo: Awaited<ParamsPagina>): URLSearchParams {
   return params;
 }
 
-/** Contenido de /chile con datos reales. Lee la URL, así que va dentro de <Suspense>. */
-export async function DatosChile({ searchParams }: { searchParams: ParamsPagina }) {
+/** Contenido de un mercado con datos reales. Lee la URL, así que va dentro de <Suspense>. */
+export async function DatosMercado({
+  mercado,
+  searchParams,
+}: {
+  mercado: MercadoId;
+  searchParams: ParamsPagina;
+}) {
+  const { moneda, sectores, universoTexto, bolsaTexto } = DEFINICIONES[mercado];
   const params = aURLSearchParams(await searchParams);
-  const ruta = MERCADOS.chile.ruta;
+  const ruta = MERCADOS[mercado].ruta;
   const periodo = leerPeriodo(params);
   const colorParam = params.get("color");
   const modo: ModoColor = esModoColor(colorParam) ? colorParam : "pct";
   const orden = leerOrden(params.get("orden"));
-  const sector = leerSector(params.get("sector"));
+  const sector = leerSector(params.get("sector"), sectores);
 
-  const datos = await obtenerMercadoChile(periodo, "CLP");
+  const datos = await obtenerMercado(mercado, periodo, moneda);
   // Instante de esta respuesta (la página ya es dinámica): para decir "hoy" o "ayer".
   const ahora = datos.generadoEn;
   const filasTabla = filtrarPorSector(datos.filas, sector);
-  const bolsaAbierta = datos.estadoMercado === "REGULAR";
-  const refresco = bolsaAbierta ? FUENTE_YAHOO.revalidarCada : FUENTE_YAHOO.refrescoConBolsaCerrada;
+  const refresco = segundosRefresco(mercado, datos.estadoMercado);
   // Tras un rato sin visitas se muestra el último resultado guardado mientras llega el nuevo.
   const actualizando =
     datos.consultadoEn !== null && ahora - Date.parse(datos.consultadoEn) > refresco * 2 * 1000;
@@ -72,7 +80,7 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
     />
   );
 
-  const csv = new URLSearchParams({ mercado: "chile", periodo, formato: "csv" });
+  const csv = new URLSearchParams({ mercado, periodo, formato: "csv" });
   if (sector) csv.set("sector", sector);
   if (params.get("orden")) csv.set("orden", params.get("orden")!);
 
@@ -87,7 +95,7 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
     </a>
   );
 
-  const sectoresPresentes = SECTORES_CHILE.filter((s) => datos.filas.some((f) => f.sector === s));
+  const sectoresPresentes = sectores.filter((s) => datos.filas.some((f) => f.sector === s));
   const chip = (etiqueta: string, valor: string | null, activo: boolean) => (
     <Link
       key={etiqueta}
@@ -108,7 +116,30 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
   return (
     <div className="flex flex-col gap-4">
       <RefrescoAutomatico cadaSegundos={refresco} pronto={actualizando} />
+      <FichaAccion
+        mercado={mercado}
+        moneda={moneda}
+        periodo={NOMBRE_PERIODO[periodo]}
+        filas={datos.filas.map((f) => ({
+          ticker: f.ticker,
+          simbolo: f.simbolo,
+          bolsa: f.bolsa,
+          nombre: f.nombre,
+          sector: f.sector,
+          precio: f.precio,
+          variacion: f.variacion,
+          aproximada: f.aproximada,
+          motivo: f.motivo,
+          sorpresa: f.sorpresa,
+          capitalizacion: f.capitalizacion,
+          pu: f.pu,
+          dividendYield: f.dividendYield,
+          minimo52: f.minimo52,
+          maximo52: f.maximo52,
+        }))}
+      />
       <BarraEstado
+        bolsa={bolsaTexto}
         estadoMercado={datos.estadoMercado}
         actualizadoEn={datos.actualizadoEn}
         consultadoEn={datos.consultadoEn}
@@ -116,28 +147,53 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
         actualizando={actualizando}
         ahora={ahora}
       />
-      <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
+      {/* En celular el mapa de calor va primero: es lo que la gente viene a ver. */}
+      <div className="min-w-0 max-lg:order-2">
+        <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Panel titulo="Mapa de calor" acciones={selectorColor} className="lg:col-span-8">
-          <MapaCalor filas={datos.filas} periodo={periodo} modo={modo} />
+      <div className="contents lg:grid lg:grid-cols-12 lg:gap-4">
+        <Panel
+          titulo="Mapa de calor"
+          acciones={selectorColor}
+          className="max-lg:order-1 lg:col-span-8"
+        >
+          <MapaCalor
+            mercado={mercado}
+            moneda={moneda}
+            filas={datos.filas}
+            periodo={periodo}
+            modo={modo}
+          />
         </Panel>
-        <Panel titulo="Rankings" className="lg:col-span-4">
-          <Rankings filas={datos.filas} esUnDia={periodo === "1D"} />
+        <Panel titulo="Rankings" className="max-lg:order-4 lg:col-span-4">
+          <Rankings filas={datos.filas} moneda={moneda} esUnDia={periodo === "1D"} />
         </Panel>
       </div>
 
-      <Panel titulo="Noticias">
+      {mercado === "chile" && (
+        <Panel titulo="Dólar en pesos chilenos" className="max-lg:order-3">
+          <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-surface-2" />}>
+            <PanelDolar
+              dolar={datos.indicadores.find((i) => i.codigo === "usdclp") ?? null}
+              ahora={ahora}
+            />
+          </Suspense>
+        </Panel>
+      )}
+
+      <Panel titulo="Noticias" className="max-lg:order-5">
         <Suspense fallback={<EsqueletoNoticias />}>
-          <SeccionNoticias filasHoy={datos.hoy} ahora={ahora} />
+          <SeccionNoticias mercado={mercado} filasHoy={datos.hoy} ahora={ahora} />
         </Suspense>
       </Panel>
 
       <Panel
+        className="max-lg:order-6"
         titulo={
           sector
             ? `Screener · ${sector} · ${filasTabla.length} de ${datos.filas.length} acciones`
-            : `Screener · ${datos.filas.length} acciones del MSCI IPSA`
+            : `Screener · ${datos.filas.length} ${universoTexto}`
         }
         acciones={descargar}
       >
@@ -149,6 +205,7 @@ export async function DatosChile({ searchParams }: { searchParams: ParamsPagina 
         </nav>
         <TablaScreener
           filas={filasTabla}
+          moneda={moneda}
           orden={orden}
           hrefOrden={(valor) => hrefConParam(ruta, params, "orden", valor, "capitalizacion_desc")}
         />

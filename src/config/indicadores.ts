@@ -8,7 +8,7 @@ export interface Indicador {
   nombre: string;
   /** Detalle visible bajo el nombre. */
   detalle: string;
-  grupo: "Chile" | "Mundo";
+  grupo: "Chile" | "EE.UU." | "Mundo";
   /** De dónde sale la serie. `null` = todavía no hay fuente verificada; la tarjeta lo dice. */
   fuente: "yahoo" | "sii" | null;
   /** Símbolo en la fuente (Yahoo). */
@@ -21,6 +21,8 @@ export interface Indicador {
   /** La serie existe todos los días (UF): los periodos se miden en días corridos. */
   calendario?: boolean;
   motivoSinFuente?: string;
+  /** Que suba no es bueno ni malo (VIX): la variación va sin color. */
+  neutro?: boolean;
 }
 
 export const INDICADORES_CHILE: readonly Indicador[] = [
@@ -126,5 +128,58 @@ export const INDICADORES_CHILE: readonly Indicador[] = [
     simbolo: "^TNX",
     unidad: "tasa",
     decimales: 2,
+  },
+];
+
+const deChile = (codigo: string): Indicador => INDICADORES_CHILE.find((i) => i.codigo === codigo)!;
+
+export const INDICADORES_USA: readonly Indicador[] = [
+  { ...deChile("sp500"), grupo: "EE.UU.", detalle: "Las 500 mayores empresas" },
+  {
+    codigo: "nasdaq",
+    nombre: "Nasdaq",
+    detalle: "Nasdaq Composite · tecnología",
+    grupo: "EE.UU.",
+    fuente: "yahoo",
+    simbolo: "^IXIC",
+    unidad: "puntos",
+    decimales: 2,
+  },
+  {
+    codigo: "dow",
+    nombre: "Dow Jones",
+    detalle: "30 empresas industriales",
+    grupo: "EE.UU.",
+    fuente: "yahoo",
+    simbolo: "^DJI",
+    unidad: "puntos",
+    decimales: 2,
+  },
+  {
+    codigo: "vix",
+    nombre: "VIX",
+    detalle: "Volatilidad esperada del S&P 500",
+    grupo: "EE.UU.",
+    fuente: "yahoo",
+    simbolo: "^VIX",
+    unidad: "puntos",
+    decimales: 2,
+    neutro: true,
+  },
+  { ...deChile("tnx"), grupo: "EE.UU." },
+  { ...deChile("usdclp"), grupo: "Mundo", nombre: "Dólar en Chile" },
+  deChile("dxy"),
+  deChile("wti"),
+  deChile("oro"),
+  {
+    codigo: "bitcoin",
+    nombre: "Bitcoin",
+    detalle: "En US$",
+    grupo: "Mundo",
+    fuente: "yahoo",
+    simbolo: "BTC-USD",
+    unidad: "USD",
+    decimales: 0,
+    calendario: true,
   },
 ];

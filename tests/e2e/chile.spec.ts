@@ -39,3 +39,29 @@ test("la sección de noticias explica cómo elige", async ({ page }) => {
     timeout: 20_000,
   });
 });
+
+for (const [ruta, ticker] of [
+  ["/chile", "FALABELLA"],
+  ["/internacional", "AAPL"],
+] as const) {
+  test(`en ${ruta} el mapa se ve y tocar una acción abre su ficha`, async ({ page }) => {
+    await page.goto(ruta);
+    const mapa = page.getByRole("group", { name: "Mapa de calor por sector" });
+    await expect(mapa).toBeVisible();
+    await mapa.locator(`[data-accion="${ticker}"]`).click();
+    const ficha = page.getByRole("dialog");
+    await expect(ficha).toContainText(ticker);
+    await expect(ficha.getByRole("link", { name: /Ver en Yahoo Finance/ })).toHaveAttribute(
+      "href",
+      new RegExp(`finance.yahoo.com/quote/${ticker}`),
+    );
+    await ficha.getByRole("button", { name: "Cerrar" }).click();
+    await expect(ficha).toBeHidden();
+  });
+}
+
+test("el dólar muestra cuántos pesos vale y su gráfico", async ({ page }) => {
+  await page.goto("/chile");
+  await expect(page.getByTestId("precio-dolar")).toHaveText(/^\$[\d.]+,\d{2}$/);
+  await expect(page.getByRole("application", { name: /Dólar en pesos chilenos/ })).toBeVisible();
+});

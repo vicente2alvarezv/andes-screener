@@ -1,6 +1,8 @@
 import { CONFIG_SORPRESA } from "@/config/sorpresa";
 import type { FilaVariacion } from "@/lib/datos/filas";
 import { formatearMontoAbreviado, formatearNumero, formatearSigma } from "@/lib/format";
+import type { MonedaNativa } from "@/types/mercado";
+import { EnlaceAccion } from "./EnlaceAccion";
 import { Variacion } from "./Variacion";
 
 function Lista({
@@ -26,10 +28,14 @@ function Lista({
               key={f.ticker}
               className="flex items-center justify-between gap-3 border-b border-border py-1.5 text-sm last:border-b-0"
             >
-              <span className="min-w-0 truncate">
+              <EnlaceAccion
+                ticker={f.ticker}
+                simbolo={f.simbolo}
+                className="min-w-0 flex-1 truncate"
+              >
                 <span className="font-semibold text-text">{f.ticker}</span>
                 <span className="ml-2 text-xs text-text-muted">{f.nombreCorto}</span>
-              </span>
+              </EnlaceAccion>
               <span className="shrink-0 text-right">{valor(f)}</span>
             </li>
           ))}
@@ -42,9 +48,11 @@ function Lista({
 /** Mayores alzas, caídas, más transadas y "lo inusual" (idea 1) del periodo elegido. */
 export function Rankings({
   filas,
+  moneda,
   esUnDia,
 }: {
   filas: readonly FilaVariacion[];
+  moneda: MonedaNativa;
   esUnDia: boolean;
 }) {
   const conVariacion = filas.filter((f) => f.variacion !== null);
@@ -86,7 +94,7 @@ export function Rankings({
         filas={transadas}
         valor={(f) => (
           <span className="text-text tabular-nums">
-            {formatearMontoAbreviado(f.montoTransado!, "CLP")}
+            {formatearMontoAbreviado(f.montoTransado!, moneda)}
           </span>
         )}
         vacio="Sin datos de volumen."

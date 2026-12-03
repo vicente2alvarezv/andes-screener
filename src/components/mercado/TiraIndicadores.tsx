@@ -28,7 +28,14 @@ function Cambio({ t }: { t: TarjetaIndicador }) {
       </span>
     );
   }
-  return <Variacion valor={t.variacion} aproximada={t.aproximada} motivo={t.motivo} />;
+  return (
+    <Variacion
+      valor={t.variacion}
+      aproximada={t.aproximada}
+      motivo={t.motivo}
+      className={t.neutro ? "text-text" : undefined}
+    />
+  );
 }
 
 function Tarjeta({ t, ahora }: { t: TarjetaIndicador; ahora: number }) {
@@ -78,7 +85,7 @@ export function TiraIndicadores({
   indicadores: readonly TarjetaIndicador[];
   ahora: number;
 }) {
-  const grupos = (["Chile", "Mundo"] as const)
+  const grupos = [...new Set(indicadores.map((t) => t.grupo))]
     .map((grupo) => ({ grupo, tarjetas: indicadores.filter((t) => t.grupo === grupo) }))
     .filter((g) => g.tarjetas.length > 0);
   return (

@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
-import { CONFIG_NOTICIAS, FUENTES_NOTICIAS_CHILE } from "@/config/noticias";
+import type { MercadoId } from "@/config/mercados";
+import { CONFIG_NOTICIAS, NOTICIAS } from "@/config/noticias";
 import {
   agruparNoticias,
   enVentana,
@@ -21,22 +22,23 @@ interface NoticiasCrudas {
  * Todos los feeds, agrupados y etiquetados, en la caché compartida (5 minutos). Un medio caído no
  * bota a los demás. La bajada solo sirve para etiquetar, así que no se guarda.
  */
-async function obtenerNoticiasCacheadas(): Promise<NoticiasCrudas> {
+async function obtenerNoticiasCacheadas(mercado: MercadoId): Promise<NoticiasCrudas> {
   "use cache: remote";
+  const { fuentes, reglas } = NOTICIAS[mercado];
   cacheLife({ stale: 60, revalidate: CONFIG_NOTICIAS.revalidarCada, expire: 24 * 3600 });
-  const resultados = await Promise.allSettled(FUENTES_NOTICIAS_CHILE.map(obtenerFeed));
+  const resultados = await Promise.allSettled(fuentes.map(obtenerFeed));
   const fuentesConError: string[] = [];
   const noticias = resultados.flatMap((r, i) => {
     if (r.status === "fulfilled") return r.value;
-    fuentesConError.push(FUENTES_NOTICIAS_CHILE[i]!.id);
+    fuentesConError.push(fuentes[i]!.id);
     console.error("[noticias]", r.reason instanceof Error ? r.reason.message : r.reason);
     return [];
   });
-  if (fuentesConError.length === FUENTES_NOTICIAS_CHILE.length) {
+  if (fuentesConError.length === fuentes.length) {
     throw new Error("Ningún medio respondió");
   }
   const sinBajada = (n: Noticia): Noticia => ({ ...n, resumen: "" });
-  const grupos = enVentana(agruparNoticias(noticias), Date.now()).map((g) => ({
+  const grupos = enVentana(agruparNoticias(noticias, reglas), Date.now()).map((g) => ({
     ...g,
     principal: sinBajada(g.principal),
     noticias: g.noticias.map(sinBajada),
@@ -52,22 +54,23 @@ export interface RespuestaNoticias {
 }
 
 /**
- * Noticias de Chile: las que más afectan a empresas del universo (por reglas, con su razón) y las
+ * Noticias de un mercado: las que más afectan a empresas del universo (por reglas, con su razón) y las
  * últimas publicadas. `sorpresaHoy` es el σ del día de cada ticker.
  */
-export async function obtenerNoticiasChile(
+export async function obtenerNoticias(
+  mercado: MercadoId,
   sorpresaHoy: ReadonlyMap<string, number | null>,
   ahora: number,
 ): Promise<RespuestaNoticias> {
   let crudas: NoticiasCrudas;
   try {
-    crudas = await obtenerNoticiasCacheadas();
+    crudas = await obtenerNoticiasCacheadas(mercado);
   } catch (error) {
     console.error("[noticias]", error instanceof Error ? error.message : error);
     return {
       destacadas: [],
       ultimas: [],
-      fuentesConError: FUENTES_NOTICIAS_CHILE.map((f) => f.id),
+      fuentesConError: NOTICIAS[mercado].fuentes.map((f) => f.id),
       consultadoEn: null,
     };
   }

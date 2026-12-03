@@ -11,6 +11,7 @@ const ESTADOS: Record<string, { texto: string; abierto: boolean }> = {
 };
 
 interface BarraEstadoProps {
+  bolsa: string;
   estadoMercado: string | null;
   /** Hora de la cotización más reciente de la bolsa. */
   actualizadoEn: string | null;
@@ -25,6 +26,7 @@ interface BarraEstadoProps {
 
 /** Estado del mercado, a qué hora se actualizaron los datos y su retraso, sin adornos. */
 export function BarraEstado({
+  bolsa,
   estadoMercado,
   actualizadoEn,
   consultadoEn,
@@ -46,8 +48,7 @@ export function BarraEstado({
             estado?.abierto ? "animate-pulse bg-positive" : "bg-neutral",
           )}
         />
-        Bolsa de Santiago:{" "}
-        {actualizando ? "actualizando…" : (estado?.texto ?? "estado desconocido")}
+        {bolsa}: {actualizando ? "actualizando…" : (estado?.texto ?? "estado desconocido")}
       </span>
       {consultadoEn && (
         <span className="font-medium text-text tabular-nums" data-testid="actualizado">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DatosChile } from "@/components/mercado/DatosChile";
+import { DatosMercado } from "@/components/mercado/DatosMercado";
 import { EsqueletoMercado } from "@/components/mercado/EsqueletoMercado";
 import { PaginaMercado } from "@/components/mercado/PaginaMercado";
 
@@ -12,13 +12,10 @@ export const metadata: Metadata = {
 
 export default function PaginaChile({ searchParams }: PageProps<"/chile">) {
   return (
-    <PaginaMercado
-      mercado="chile"
-      contenido={
-        <Suspense fallback={<EsqueletoMercado />}>
-          <DatosChile searchParams={searchParams} />
-        </Suspense>
-      }
-    />
+    <PaginaMercado mercado="chile">
+      <Suspense fallback={<EsqueletoMercado />}>
+        <DatosMercado mercado="chile" searchParams={searchParams} />
+      </Suspense>
+    </PaginaMercado>
   );
 }

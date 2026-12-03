@@ -1,10 +1,9 @@
 import type { Periodo } from "@/config/periodos";
-import type { EmpresaChile } from "@/config/universo-chile";
 import { convertirSerie, type TiposDeCambio } from "@/lib/calculos/monedas";
 import { calcularSorpresa, volumenRelativo } from "@/lib/calculos/sorpresa";
 import { calcularVariacion, type Tramo } from "@/lib/calculos/variaciones";
 import type { Fundamentales, SerieDiaria } from "@/lib/providers/tipos";
-import type { Moneda, MonedaNativa, Sesion } from "@/types/mercado";
+import type { Empresa, Moneda, MonedaNativa, Sesion } from "@/types/mercado";
 
 export type MotivoSinDato =
   | "fuente-no-disponible"
@@ -16,6 +15,9 @@ export type MotivoSinDato =
 /** Una acción con su variación en el periodo. Todo valor ausente lleva su motivo. */
 export interface FilaVariacion {
   ticker: string;
+  /** Símbolo en Yahoo y bolsa de EE.UU. (si aplica), para los enlaces de la ficha. */
+  simbolo: string;
+  bolsa: string | null;
   nombre: string;
   nombreCorto: string;
   sector: string;
@@ -61,7 +63,10 @@ export function trayectoriaDeTramo(sesiones: readonly Sesion[], tramo: Tramo, ma
   const valores = sesiones
     .slice(tramo.indiceBase, tramo.indiceFin + 1)
     .map((s) => s.cierreAjustado);
-  return valores.length >= 2 ? muestrear(valores, maximo) : null;
+  // Seis cifras bastan para un mini gráfico y alivianan lo que se guarda y se envía.
+  return valores.length >= 2
+    ? muestrear(valores, maximo).map((v) => Number(v.toPrecision(6)))
+    : null;
 }
 
 function montoDelTramo(sesiones: readonly Sesion[], tramo: Tramo): number {
@@ -72,7 +77,7 @@ function montoDelTramo(sesiones: readonly Sesion[], tramo: Tramo): number {
 
 /** Arma la fila de una acción a partir de su serie (o `null` si la fuente falló). Función pura. */
 export function calcularFila(
-  empresa: EmpresaChile,
+  empresa: Empresa,
   serie: SerieDiaria | null,
   periodo: Periodo,
   conversion: Conversion,
@@ -80,6 +85,8 @@ export function calcularFila(
 ): FilaVariacion {
   const base = {
     ticker: empresa.ticker,
+    simbolo: empresa.simboloYahoo,
+    bolsa: empresa.bolsa ?? null,
     nombre: empresa.nombre,
     nombreCorto: empresa.nombreCorto,
     sector: empresa.sector,
@@ -129,7 +136,7 @@ export function calcularFila(
     sorpresa: sorpresa.ok ? sorpresa.z : null,
     volumenRelativo: volumenRelativo(sesiones, resultado.tramo),
     montoTransado: tramoOriginal.ok ? montoDelTramo(serie.sesiones, tramoOriginal.tramo) : null,
-    trayectoria: periodo === "1D" ? null : trayectoriaDeTramo(sesiones, resultado.tramo),
+    trayectoria: periodo === "1D" ? null : trayectoriaDeTramo(sesiones, resultado.tramo, 30),
     aproximada: resultado.aproximada,
   };
 }

@@ -10,6 +10,8 @@ import {
 } from "@/lib/format";
 import { escribirOrden, ordenarFilas, type CampoOrden, type Orden } from "@/lib/orden";
 import { cn } from "@/lib/utils";
+import type { MonedaNativa } from "@/types/mercado";
+import { EnlaceAccion } from "./EnlaceAccion";
 import { Sparkline } from "./Sparkline";
 import { TEXTO_APROXIMADA, Variacion } from "./Variacion";
 
@@ -36,7 +38,7 @@ const COLUMNAS: Columna[] = [
 ];
 
 /** Dónde está el precio dentro de su rango de 52 semanas, como barra. */
-function Rango52({ fila }: { fila: FilaVariacion }) {
+function Rango52({ fila, moneda }: { fila: FilaVariacion; moneda: MonedaNativa }) {
   const { minimo52, maximo52, precio } = fila;
   if (minimo52 === null || maximo52 === null || precio === null || maximo52 <= minimo52) {
     return <span className="text-text-subtle">—</span>;
@@ -45,7 +47,7 @@ function Rango52({ fila }: { fila: FilaVariacion }) {
   return (
     <span
       className="ml-auto block w-24"
-      title={`Mín. ${formatearPrecio(minimo52, "CLP")} · Máx. ${formatearPrecio(maximo52, "CLP")}`}
+      title={`Mín. ${formatearPrecio(minimo52, moneda)} · Máx. ${formatearPrecio(maximo52, moneda)}`}
     >
       <span className="relative block h-1.5 rounded-full bg-surface-3">
         <span
@@ -64,13 +66,14 @@ const guion = <span className="text-text-subtle">—</span>;
 
 interface TablaScreenerProps {
   filas: readonly FilaVariacion[];
+  moneda: MonedaNativa;
   orden: Orden;
   /** URL de la página con otro valor de `?orden=`. */
   hrefOrden: (orden: string) => string;
 }
 
 /** Tabla completa del mercado. Ordenar es un enlace: la vista ordenada se puede compartir. */
-export function TablaScreener({ filas, orden, hrefOrden }: TablaScreenerProps) {
+export function TablaScreener({ filas, moneda, orden, hrefOrden }: TablaScreenerProps) {
   const ordenadas = ordenarFilas(filas, orden);
   return (
     <div className="flex flex-col gap-2">
@@ -135,16 +138,18 @@ export function TablaScreener({ filas, orden, hrefOrden }: TablaScreenerProps) {
                   scope="row"
                   className="sticky left-0 bg-surface px-3 py-2 text-left font-normal"
                 >
-                  <span className="block font-semibold text-text">{f.ticker}</span>
-                  <span className="block max-w-40 truncate text-2xs text-text-muted">
-                    {f.nombreCorto}
-                  </span>
+                  <EnlaceAccion ticker={f.ticker} simbolo={f.simbolo} className="block">
+                    <span className="block font-semibold text-text">{f.ticker}</span>
+                    <span className="block max-w-40 truncate text-2xs text-text-muted">
+                      {f.nombreCorto}
+                    </span>
+                  </EnlaceAccion>
                 </th>
                 <td className="hidden px-3 py-2 text-xs text-text-muted lg:table-cell">
                   {f.sector}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs text-text tabular-nums">
-                  {f.precio === null ? guion : formatearPrecio(f.precio, "CLP")}
+                  {f.precio === null ? guion : formatearPrecio(f.precio, moneda)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs">
                   <Variacion valor={f.variacion} aproximada={f.aproximada} motivo={f.motivo} />
@@ -167,12 +172,12 @@ export function TablaScreener({ filas, orden, hrefOrden }: TablaScreenerProps) {
                 <td className="px-3 py-2 text-right font-mono text-xs text-text-muted tabular-nums">
                   {f.montoTransado === null
                     ? guion
-                    : formatearMontoAbreviado(f.montoTransado, "CLP")}
+                    : formatearMontoAbreviado(f.montoTransado, moneda)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs text-text tabular-nums">
                   {f.capitalizacion === null
                     ? guion
-                    : formatearMontoAbreviado(f.capitalizacion, "CLP")}
+                    : formatearMontoAbreviado(f.capitalizacion, moneda)}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs text-text-muted tabular-nums">
                   {f.pu === null ? guion : formatearNumero(f.pu, 1, 1)}
@@ -181,7 +186,7 @@ export function TablaScreener({ filas, orden, hrefOrden }: TablaScreenerProps) {
                   {f.dividendYield === null ? guion : formatearPorcentaje(f.dividendYield, 1)}
                 </td>
                 <td className="hidden px-3 py-2 xl:table-cell">
-                  <Rango52 fila={f} />
+                  <Rango52 fila={f} moneda={moneda} />
                 </td>
               </tr>
             ))}
@@ -189,8 +194,9 @@ export function TablaScreener({ filas, orden, hrefOrden }: TablaScreenerProps) {
         </table>
       </div>
       <p className="text-2xs text-text-subtle">
-        Precios en pesos. Sorpresa: movimiento medido en desviaciones típicas de la propia acción.
-        Vol. rel.: volumen frente a su promedio. ≈ {TEXTO_APROXIMADA}
+        Precios en {moneda === "CLP" ? "pesos" : "dólares"}. Sorpresa: movimiento medido en
+        desviaciones típicas de la propia acción. Vol. rel.: volumen frente a su promedio. ≈{" "}
+        {TEXTO_APROXIMADA}
       </p>
     </div>
   );

@@ -1,6 +1,14 @@
 import { UMBRAL_COLOR_PCT, UMBRAL_COLOR_SIGMA, type ModoColor } from "@/config/heatmap";
+import { enlaceYahoo } from "@/config/enlaces";
+import type { MercadoId } from "@/config/mercados";
 import type { Periodo } from "@/config/periodos";
-import { calcularLayout, colorCelda, intensidad } from "@/lib/calculos/heatmap";
+import {
+  agruparChicos,
+  calcularLayout,
+  colorCelda,
+  intensidad,
+  tamanoTexto,
+} from "@/lib/calculos/heatmap";
 import type { FilaVariacion } from "@/lib/datos/filas";
 import {
   formatearMontoAbreviado,
@@ -8,11 +16,35 @@ import {
   formatearSigma,
   formatearVariacion,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { MonedaNativa } from "@/types/mercado";
 
-const ANCHO = 960;
-const ALTO = 560;
+/**
+ * Dos dibujos del mismo mapa: uno ancho y uno vertical para celular, casi a tamaño real, así los
+ * textos se leen sin hacer zoom. Con más acciones, el mapa es más alto.
+ */
+const LIENZOS: Record<MercadoId, { ancho: Lienzo; celular: Lienzo }> = {
+  chile: {
+    ancho: { ancho: 960, alto: 560, etiqueta: 18, texto: [10, 24] },
+    celular: { ancho: 342, alto: 500, etiqueta: 14, texto: [8, 19] },
+  },
+  internacional: {
+    ancho: { ancho: 960, alto: 680, etiqueta: 18, texto: [9, 28] },
+    celular: { ancho: 342, alto: 720, etiqueta: 14, texto: [7.5, 22] },
+  },
+};
+
+interface Lienzo {
+  ancho: number;
+  alto: number;
+  etiqueta: number;
+  /** Tamaño mínimo y máximo del texto de una celda. */
+  texto: [number, number];
+}
 
 interface MapaCalorProps {
+  mercado: MercadoId;
+  moneda: MonedaNativa;
   filas: readonly FilaVariacion[];
   periodo: Periodo;
   modo: ModoColor;
@@ -25,15 +57,13 @@ function intensidadDe(fila: FilaVariacion, periodo: Periodo, modo: ModoColor): n
   return fila.variacion === null ? null : intensidad(fila.variacion, UMBRAL_COLOR_PCT[periodo]);
 }
 
-function etiquetaValor(fila: FilaVariacion, modo: ModoColor, amplia: boolean): string {
+function etiquetaValor(fila: FilaVariacion, modo: ModoColor): string {
+  if (modo === "sigma") return fila.sorpresa === null ? "—" : formatearSigma(fila.sorpresa);
   if (fila.variacion === null) return "—";
-  const pct = `${fila.aproximada ? "≈" : ""}${formatearVariacion(fila.variacion)}`;
-  if (modo === "pct") return pct;
-  const sigma = fila.sorpresa === null ? "—" : formatearSigma(fila.sorpresa);
-  return amplia ? `${pct} · ${sigma}` : sigma;
+  return `${fila.aproximada ? "≈" : ""}${formatearVariacion(fila.variacion)}`;
 }
 
-function descripcion(fila: FilaVariacion): string {
+function descripcion(fila: FilaVariacion, moneda: MonedaNativa): string {
   const lineas = [`${fila.nombre} (${fila.ticker})`, fila.sector];
   lineas.push(
     `Variación: ${fila.variacion === null ? "sin dato" : formatearVariacion(fila.variacion)}${fila.aproximada ? " (aproximada)" : ""}`,
@@ -43,7 +73,7 @@ function descripcion(fila: FilaVariacion): string {
     lineas.push(`Volumen relativo: ${formatearNumero(fila.volumenRelativo, 1, 1)}×`);
   }
   if (fila.capitalizacion !== null) {
-    lineas.push(`Capitalización: ${formatearMontoAbreviado(fila.capitalizacion, "CLP")}`);
+    lineas.push(`Capitalización: ${formatearMontoAbreviado(fila.capitalizacion, moneda)}`);
   }
   return lineas.join("\n");
 }
@@ -68,111 +98,127 @@ function Leyenda({ periodo, modo }: { periodo: Periodo; modo: ModoColor }) {
       {modo === "sigma" && (
         <span>Normal (&lt;1σ) · Notable (1–2σ) · Inusual (2–3σ) · Excepcional (≥3σ)</span>
       )}
+      <span>Toca una acción para ver su detalle.</span>
     </div>
+  );
+}
+
+function Dibujo({
+  lienzo,
+  filas,
+  periodo,
+  modo,
+  moneda,
+  className,
+}: Omit<MapaCalorProps, "mercado"> & { lienzo: Lienzo; className: string }) {
+  const porTicker = new Map(filas.map((f) => [f.ticker, f]));
+  const layout = calcularLayout(
+    agruparChicos(
+      filas.map((f) => ({ id: f.ticker, grupo: f.sector, peso: f.capitalizacion ?? 0 })),
+    ),
+    lienzo.ancho,
+    lienzo.alto,
+    lienzo.etiqueta,
+  );
+  const letraSector = lienzo.etiqueta - 5;
+  const [minimo, maximo] = lienzo.texto;
+
+  return (
+    <svg
+      viewBox={`0 0 ${lienzo.ancho} ${lienzo.alto}`}
+      role="group"
+      aria-label="Mapa de calor por sector"
+      className={cn("h-auto w-full", className)}
+    >
+      {layout.grupos.map((g) => {
+        const caben = Math.floor((g.ancho - 6) / (letraSector * 0.58));
+        return (
+          <text
+            key={g.nombre}
+            x={g.x + 3}
+            y={g.y + lienzo.etiqueta - 5}
+            fontSize={letraSector}
+            className="fill-text-muted font-medium"
+          >
+            {g.nombre.length <= caben
+              ? g.nombre
+              : caben >= 4
+                ? `${g.nombre.slice(0, caben - 1)}…`
+                : ""}
+          </text>
+        );
+      })}
+      {layout.celdas.map((c) => {
+        const fila = porTicker.get(c.id)!;
+        const valor = etiquetaValor(fila, modo);
+        const texto = tamanoTexto(c, fila.ticker, valor, minimo, maximo);
+        const cx = c.x + c.ancho / 2;
+        const cy = c.y + c.alto / 2;
+        return (
+          <a
+            key={c.id}
+            href={enlaceYahoo(fila.simbolo)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-accion={fila.ticker}
+            aria-label={`${fila.nombre}: ${valor}`}
+            className="cursor-pointer outline-none hover:opacity-85 [&:focus-visible>rect]:stroke-text"
+          >
+            <title>{descripcion(fila, moneda)}</title>
+            <rect
+              x={c.x}
+              y={c.y}
+              width={c.ancho}
+              height={c.alto}
+              rx={2}
+              strokeWidth={2}
+              style={{
+                fill: colorCelda(intensidadDe(fila, periodo, modo)),
+                transition: "fill 250ms",
+              }}
+            />
+            {texto && (
+              <text
+                textAnchor="middle"
+                transform={texto.vertical ? `rotate(-90 ${cx} ${cy})` : undefined}
+                className="fill-text tabular-nums"
+              >
+                <tspan
+                  x={cx}
+                  y={cy + texto.tamano * (texto.conValor ? -0.1 : 0.35)}
+                  fontSize={texto.tamano}
+                  className="font-semibold"
+                >
+                  {fila.ticker}
+                </tspan>
+                {texto.conValor && (
+                  <tspan x={cx} y={cy + texto.tamano * 0.95} fontSize={texto.tamano * 0.8}>
+                    {valor}
+                  </tspan>
+                )}
+              </text>
+            )}
+          </a>
+        );
+      })}
+    </svg>
   );
 }
 
 /**
  * Mapa de calor por sector. Tamaño = capitalización, color = variación del periodo (o sorpresa en
- * σ, idea 1). En pantallas chicas se convierte en una lista agrupada por sector (§4.5).
+ * σ, idea 1). Tocar una acción abre su ficha (ver `FichaAccion`).
  */
-export function MapaCalor({ filas, periodo, modo }: MapaCalorProps) {
-  const porTicker = new Map(filas.map((f) => [f.ticker, f]));
-  const layout = calcularLayout(
-    filas.map((f) => ({ id: f.ticker, grupo: f.sector, peso: f.capitalizacion ?? 0 })),
-    ANCHO,
-    ALTO,
-  );
-  const sinTamano = filas.filter((f) => f.capitalizacion === null);
-  const sectores = layout.grupos.map((g) => g.nombre);
-
+export function MapaCalor({ mercado, ...datos }: MapaCalorProps) {
+  const sinTamano = datos.filas.filter((f) => f.capitalizacion === null);
   return (
     <div className="flex flex-col gap-3">
-      <svg
-        viewBox={`0 0 ${ANCHO} ${ALTO}`}
-        role="img"
-        aria-label="Mapa de calor del mercado chileno por sector"
-        className="hidden h-auto w-full md:block"
-      >
-        {layout.grupos.map((g) => (
-          <text
-            key={g.nombre}
-            x={g.x + 4}
-            y={g.y + 13}
-            className="fill-text-muted text-[11px] font-medium"
-          >
-            {g.ancho > 70 ? g.nombre : g.ancho > 30 ? `${g.nombre.slice(0, 4)}…` : ""}
-          </text>
-        ))}
-        {layout.celdas.map((c) => {
-          const fila = porTicker.get(c.id)!;
-          const grande = c.ancho >= 48 && c.alto >= 34;
-          const amplia = c.ancho >= 120 && c.alto >= 60;
-          const cx = c.x + c.ancho / 2;
-          const cy = c.y + c.alto / 2;
-          return (
-            <g key={c.id}>
-              <title>{descripcion(fila)}</title>
-              <rect
-                x={c.x}
-                y={c.y}
-                width={c.ancho}
-                height={c.alto}
-                rx={3}
-                style={{
-                  fill: colorCelda(intensidadDe(fila, periodo, modo)),
-                  transition: "fill 250ms",
-                }}
-              />
-              {grande && (
-                <text textAnchor="middle" className="fill-text tabular-nums">
-                  <tspan x={cx} y={cy + (amplia ? -10 : -2)} className="text-[13px] font-semibold">
-                    {fila.ticker}
-                  </tspan>
-                  <tspan x={cx} y={cy + (amplia ? 6 : 13)} className="text-[12px]">
-                    {etiquetaValor(fila, modo, amplia)}
-                  </tspan>
-                  {amplia && (
-                    <tspan x={cx} y={cy + 22} className="fill-text-muted text-[11px]">
-                      {fila.nombreCorto}
-                    </tspan>
-                  )}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-
-      <div className="flex flex-col gap-4 md:hidden">
-        {sectores.map((sector) => (
-          <div key={sector}>
-            <h3 className="mb-1.5 text-xs font-semibold text-text-muted">{sector}</h3>
-            <ul className="flex flex-col gap-1">
-              {filas
-                .filter((f) => f.sector === sector && f.capitalizacion !== null)
-                .sort((a, b) => (b.capitalizacion ?? 0) - (a.capitalizacion ?? 0))
-                .map((f) => (
-                  <li
-                    key={f.ticker}
-                    className="flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm"
-                    style={{ background: colorCelda(intensidadDe(f, periodo, modo)) }}
-                  >
-                    <span className="min-w-0 truncate">
-                      <span className="font-semibold text-text">{f.ticker}</span>
-                      <span className="ml-2 text-xs text-text-muted">{f.nombreCorto}</span>
-                    </span>
-                    <span className="shrink-0 text-text tabular-nums">
-                      {etiquetaValor(f, modo, true)}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ))}
+      <Dibujo {...datos} lienzo={LIENZOS[mercado].ancho} className="hidden md:block" />
+      {/* En celular ocupa casi todo el ancho del panel. */}
+      <div className="-mx-2.5 md:hidden">
+        <Dibujo {...datos} lienzo={LIENZOS[mercado].celular} className="block" />
       </div>
-
-      <Leyenda periodo={periodo} modo={modo} />
+      <Leyenda periodo={datos.periodo} modo={datos.modo} />
       {sinTamano.length > 0 && (
         <p className="text-2xs text-text-subtle">
           Sin capitalización informada por la fuente (no aparecen en el mapa):{" "}

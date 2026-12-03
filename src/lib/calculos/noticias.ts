@@ -1,4 +1,10 @@
-import { ALIAS_EMPRESAS, CONFIG_NOTICIAS, TEMAS_RELEVANTES } from "@/config/noticias";
+import {
+  ALIAS_EMPRESAS,
+  CONFIG_NOTICIAS,
+  NOTICIAS,
+  TEMAS_RELEVANTES,
+  type ReglasNoticias,
+} from "@/config/noticias";
 
 /** Una nota tal como llegó de un feed. `resumen` sirve para etiquetar; no se muestra. */
 export interface Noticia {
@@ -50,16 +56,20 @@ export function etiquetarEmpresas(
 }
 
 /** Temas que suelen mover una acción (resultados, dividendos, fusiones…). */
-export function detectarTemas(texto: string): string[] {
+export function detectarTemas(
+  texto: string,
+  temas: typeof TEMAS_RELEVANTES = TEMAS_RELEVANTES,
+): string[] {
   const normalizado = normalizar(texto);
-  return TEMAS_RELEVANTES.filter((t) => t.patron.test(normalizado)).map((t) => t.nombre);
+  return temas.filter((t) => t.patron.test(normalizado)).map((t) => t.nombre);
 }
 
 const PALABRAS_VACIAS = new Set(
   (
     "para tras sobre entre como ante este esta estos estas desde hasta pero porque cuando donde " +
     "durante segun luego ademas tiene tienen sera seran puede pueden hace hacia mientras otros " +
-    "otras millones chile chilena chileno anos cual cuales todo todos dice afirma"
+    "otras millones chile chilena chileno anos cual cuales todo todos dice afirma " +
+    "that this with from have will what says after over into their about here heres more than"
   ).split(" "),
 );
 
@@ -90,7 +100,10 @@ export function sonLaMismaNoticia(a: string, b: string): boolean {
  * Agrupa notas repetidas (el mismo link o el mismo hecho en otro medio) y etiqueta cada grupo.
  * Devuelve los grupos del más reciente al más antiguo.
  */
-export function agruparNoticias(noticias: readonly Noticia[]): GrupoNoticia[] {
+export function agruparNoticias(
+  noticias: readonly Noticia[],
+  reglas: ReglasNoticias = NOTICIAS.chile.reglas,
+): GrupoNoticia[] {
   const porId = new Map<string, Noticia>();
   for (const n of noticias) if (!porId.has(n.id)) porId.set(n.id, n);
   const ordenadas = [...porId.values()].sort((a, b) => b.publicadaEn.localeCompare(a.publicadaEn));
@@ -103,13 +116,16 @@ export function agruparNoticias(noticias: readonly Noticia[]): GrupoNoticia[] {
   }
 
   return grupos.map((g) => {
-    const texto = g.map((n) => `${n.titulo}\n${n.resumen}`).join("\n");
+    const titulos = g.map((n) => n.titulo).join("\n");
+    const texto = reglas.soloTitular
+      ? titulos
+      : g.map((n) => `${n.titulo}\n${n.resumen}`).join("\n");
     return {
       principal: g[0]!,
       noticias: g,
       fuentes: [...new Set(g.map((n) => n.fuente))],
-      tickers: etiquetarEmpresas(texto),
-      temas: detectarTemas(g.map((n) => n.titulo).join("\n")),
+      tickers: etiquetarEmpresas(texto, reglas.alias),
+      temas: detectarTemas(titulos, reglas.temas),
       primeraPublicacion: g.at(-1)!.publicadaEn,
     };
   });

@@ -159,6 +159,30 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - **Google Finance descartado:** no tiene API pública y habría que leer su web. Yahoo no era el
   problema: 62 peticiones toman 1,4 s de a 12 acciones (antes, de a 4, 3,1 s).
 
+### D30 · Estados Unidos con el mismo código que Chile
+
+- `/internacional` (en el menú, "EE.UU.") usa los mismos datos, cálculos y componentes. Lo que cambia
+  por mercado está en `config/definiciones.ts`.
+- Universo: las 100 mayores empresas del S&P 500 el 2026-12-03, una por emisor. Integrantes y sector
+  GICS desde Wikipedia; capitalización y bolsa desde Yahoo. Es una foto: hay que regenerarla.
+- Noticias de CNBC y MarketWatch, en inglés. Se buscan empresas solo en el titular, y un banco
+  citado como analista no cuenta como noticia del banco.
+
+### D31 · Mapa de calor en celular y ficha de la acción
+
+- El mapa se dibuja dos veces (ancho y vertical) y en celular va primero. El texto se ajusta a cada
+  celda; los sectores de menos de 1 % se juntan en "Otros".
+- Cada acción es un enlace a Yahoo Finance con `data-accion`: con JavaScript abre la ficha (precio,
+  90 días y métricas) y sin él, o con Ctrl/Cmd, va directo a Yahoo.
+- Google Finance se enlaza solo en EE.UU.: Entel y SQM respondieron "Page Not Found".
+
+### D32 · Dólar: historial oficial, precio de mercado
+
+- El gráfico de 90 días usa el **dólar observado** que publica el SII. La serie diaria `CLP=X` de Yahoo
+  tiene cierres que no calzan (1.007 el 30 nov 2026; el observado de esa rueda fue 1.035).
+- El SII publica con uno o dos días de desfase: el último punto es el precio de mercado y se rotula.
+- El texto describe (máximo, mínimo, promedio, movimiento típico, cobre y DXY); no proyecta.
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

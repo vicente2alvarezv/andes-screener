@@ -18,7 +18,7 @@ test("la raíz lleva a Chile la primera vez", async ({ page }) => {
 
 test("la raíz recuerda el último mercado visitado", async ({ page }) => {
   await page.goto("/internacional");
-  await expect(selectorMercado(page).getByRole("link", { name: /Internacional/ })).toHaveAttribute(
+  await expect(selectorMercado(page).getByRole("link", { name: /EE\.UU\./ })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -34,11 +34,11 @@ test("cambiar de mercado con un clic conserva el periodo", async ({ page }) => {
   );
 
   await selectorMercado(page)
-    .getByRole("link", { name: /Internacional/ })
+    .getByRole("link", { name: /EE\.UU\./ })
     .click();
   await expect(page).toHaveURL(/\/internacional\?periodo=1M$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Mercado internacional" }),
+    page.getByRole("heading", { level: 1, name: "Mercado de Estados Unidos" }),
   ).toBeVisible();
   await expect(selectorPeriodo(page).getByRole("link", { name: /1 mes/ })).toHaveAttribute(
     "aria-current",

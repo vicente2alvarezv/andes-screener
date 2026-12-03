@@ -1,11 +1,16 @@
-import { FUENTES_NOTICIAS_CHILE } from "@/config/noticias";
+import { DEFINICIONES } from "@/config/definiciones";
+import type { MercadoId } from "@/config/mercados";
+import { NOTICIAS } from "@/config/noticias";
 import type { GrupoNoticia, NoticiaDestacada } from "@/lib/calculos/noticias";
-import type { MovimientoHoy } from "@/lib/datos/mercado-chile";
+import type { MovimientoHoy } from "@/lib/datos/mercado";
 import type { RespuestaNoticias } from "@/lib/datos/noticias";
 import { formatearMomento, formatearSigma } from "@/lib/format";
+import { EnlaceAccion } from "./EnlaceAccion";
 import { Variacion } from "./Variacion";
 
-const NOMBRE_FUENTE = new Map(FUENTES_NOTICIAS_CHILE.map((f) => [f.id, f.nombreCorto]));
+const NOMBRE_FUENTE = new Map(
+  Object.values(NOTICIAS).flatMap((n) => n.fuentes.map((f) => [f.id, f.nombreCorto] as const)),
+);
 
 function Medios({ grupo, ahora }: { grupo: GrupoNoticia; ahora: number }) {
   return (
@@ -76,7 +81,17 @@ function Destacada({
                 key={t}
                 className="rounded-sm border border-border px-1.5 py-0.5 text-2xs tabular-nums"
               >
-                <span className="font-semibold text-text">{t}</span>
+                {fila ? (
+                  <EnlaceAccion
+                    ticker={t}
+                    simbolo={fila.simbolo}
+                    className="font-semibold text-text"
+                  >
+                    {t}
+                  </EnlaceAccion>
+                ) : (
+                  <span className="font-semibold text-text">{t}</span>
+                )}
                 {fila && (
                   <Variacion valor={fila.variacion} aproximada={fila.aproximada} className="ml-1" />
                 )}
@@ -95,6 +110,7 @@ function Destacada({
 }
 
 interface NoticiasProps {
+  mercado: MercadoId;
   noticias: RespuestaNoticias;
   /** Filas del día (1D) por ticker, para mostrar cómo se mueve cada empresa mencionada. */
   filasHoy: ReadonlyMap<string, MovimientoHoy>;
@@ -102,12 +118,13 @@ interface NoticiasProps {
 }
 
 /** Noticias que afectan a empresas del universo (Fase 4) y las últimas publicadas. */
-export function Noticias({ noticias, filasHoy, ahora }: NoticiasProps) {
+export function Noticias({ mercado, noticias, filasHoy, ahora }: NoticiasProps) {
+  const { fuentes, nota } = NOTICIAS[mercado];
   const nombres = new Map([...filasHoy.values()].map((f) => [f.ticker, f.nombreCorto]));
   const caidas = noticias.fuentesConError
-    .map((id) => FUENTES_NOTICIAS_CHILE.find((f) => f.id === id)?.nombre ?? id)
+    .map((id) => fuentes.find((f) => f.id === id)?.nombre ?? id)
     .join(", ");
-  const todasCaidas = noticias.fuentesConError.length === FUENTES_NOTICIAS_CHILE.length;
+  const todasCaidas = noticias.fuentesConError.length === fuentes.length;
 
   if (todasCaidas) {
     return (
@@ -126,7 +143,8 @@ export function Noticias({ noticias, filasHoy, ahora }: NoticiasProps) {
           </h3>
           {noticias.destacadas.length === 0 ? (
             <p className="text-sm text-text-muted">
-              En las últimas 36 horas no hay noticias que mencionen a empresas del MSCI IPSA.
+              En las últimas 36 horas no hay noticias que nombren a alguna de las{" "}
+              {DEFINICIONES[mercado].universoTexto}.
             </p>
           ) : (
             <ol className="flex flex-col" data-testid="noticias-destacadas">
@@ -167,8 +185,8 @@ export function Noticias({ noticias, filasHoy, ahora }: NoticiasProps) {
       <p className="border-t border-border pt-3 text-2xs text-text-subtle">
         Selección automática por reglas, no por IA: empresas mencionadas, temas que suelen mover una
         acción (resultados, dividendos, fusiones, reguladores…), cuántos medios la publican y si la
-        acción se mueve fuera de lo común hoy; lo más reciente pesa más. Titulares de Diario
-        Financiero, La Tercera Pulso y Cooperativa, revisados cada 5 minutos
+        acción se mueve fuera de lo común hoy; lo más reciente pesa más. {nota}, revisados cada 5
+        minutos
         {noticias.consultadoEn &&
           ` (última revisión: ${formatearMomento(noticias.consultadoEn, ahora)})`}
         .{caidas && ` No respondió: ${caidas}.`}

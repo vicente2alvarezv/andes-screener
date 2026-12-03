@@ -13,6 +13,7 @@ export interface TarjetaIndicador {
   grupo: Indicador["grupo"];
   unidad: Indicador["unidad"];
   decimales: number;
+  neutro: boolean;
   /** Último valor disponible; `null` si no hay fuente o falló. */
   valor: number | null;
   /** Fecha (AAAA-MM-DD) del último valor. */
@@ -56,6 +57,7 @@ export function calcularIndicador(
     grupo: definicion.grupo,
     unidad: definicion.unidad,
     decimales: definicion.decimales,
+    neutro: definicion.neutro ?? false,
   };
   const vacia = {
     valor: null,
