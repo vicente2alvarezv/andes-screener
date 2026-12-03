@@ -1,7 +1,12 @@
 import { cacheLife } from "next/cache";
 import { FUENTE_YAHOO } from "@/config/fuentes";
 import { proveedorYahoo } from "@/lib/providers/yahoo";
-import type { RangoHistorico, SerieDiaria } from "@/lib/providers/tipos";
+import type {
+  Fundamentales,
+  OpcionesSerie,
+  RangoHistorico,
+  SerieDiaria,
+} from "@/lib/providers/tipos";
 
 /**
  * Serie diaria con caché de servidor: se vuelve a pedir a la fuente como máximo cada
@@ -10,10 +15,20 @@ import type { RangoHistorico, SerieDiaria } from "@/lib/providers/tipos";
 export async function obtenerSerieCacheada(
   simbolo: string,
   rango: RangoHistorico,
+  opciones: OpcionesSerie = {},
 ): Promise<SerieDiaria> {
   "use cache";
   cacheLife({ stale: 60, revalidate: FUENTE_YAHOO.revalidarCada, expire: 3600 });
-  return proveedorYahoo.obtenerSerieDiaria(simbolo, rango);
+  return proveedorYahoo.obtenerSerieDiaria(simbolo, rango, opciones);
+}
+
+/** Capitalización, P/U, dividendos y 52 semanas de varios símbolos en una sola petición. */
+export async function obtenerFundamentalesCacheados(
+  simbolos: readonly string[],
+): Promise<Fundamentales[]> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: FUENTE_YAHOO.revalidarCada, expire: 3600 });
+  return proveedorYahoo.obtenerFundamentales(simbolos);
 }
 
 /** Ejecuta `tarea` sobre cada elemento con un máximo de `limite` a la vez, conservando el orden. */

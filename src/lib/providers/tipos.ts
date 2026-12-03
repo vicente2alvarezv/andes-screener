@@ -17,10 +17,37 @@ export interface SerieDiaria {
 
 export type RangoHistorico = "1y" | "2y" | "5y";
 
+export interface OpcionesSerie {
+  /**
+   * Agregar como sesiones aproximadas los días que solo existen en datos intradía. Lo usa el
+   * MSCI IPSA, que en Yahoo no tiene histórico diario pero sí barras horarias desde sep 2026.
+   */
+  completarConIntradia?: boolean;
+}
+
+/** Datos de una acción que no salen de la serie de precios. `null` = la fuente no lo entrega. */
+export interface Fundamentales {
+  simbolo: string;
+  capitalizacion: number | null;
+  pu: number | null;
+  /** Dividend yield como fracción (0,046 = 4,6 %). */
+  dividendYield: number | null;
+  minimo52: number | null;
+  maximo52: number | null;
+  retrasoMinutos: number | null;
+  /** Estado informado por la fuente: REGULAR, PRE, POST, CLOSED… */
+  estadoMercado: string | null;
+}
+
 /** Cambiar de fuente de datos es cambiar esta implementación, no reescribir la app (§6.1). */
 export interface MarketDataProvider {
   nombre: string;
-  obtenerSerieDiaria(simbolo: string, rango: RangoHistorico): Promise<SerieDiaria>;
+  obtenerSerieDiaria(
+    simbolo: string,
+    rango: RangoHistorico,
+    opciones?: OpcionesSerie,
+  ): Promise<SerieDiaria>;
+  obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]>;
 }
 
 /** Error de una fuente externa: la app lo convierte en "sin datos" para esa acción. */

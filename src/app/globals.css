@@ -34,6 +34,12 @@
   --accent-foreground: oklch(0.17 0.012 255);
   --accent-soft: oklch(0.72 0.13 245 / 0.14);
 
+  /* Mapa de calor: el texto (--text) se lee sobre cualquier mezcla entre estos tonos (≥4,5:1). */
+  --heat-neutral: oklch(0.3 0.012 255);
+  --heat-pos: oklch(0.5 0.13 155);
+  --heat-neg: oklch(0.5 0.16 25);
+  --heat-sin-dato: oklch(0.24 0.012 255);
+
   --radius: 0.5rem;
   --header-height: 3.5rem;
 
@@ -78,6 +84,11 @@
   --accent: oklch(0.5 0.17 255);
   --accent-foreground: oklch(0.99 0 0);
   --accent-soft: oklch(0.5 0.17 255 / 0.1);
+
+  --heat-neutral: oklch(0.92 0.006 255);
+  --heat-pos: oklch(0.76 0.13 155);
+  --heat-neg: oklch(0.76 0.12 25);
+  --heat-sin-dato: oklch(0.96 0.004 255);
 }
 
 @theme inline {

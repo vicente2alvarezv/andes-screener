@@ -87,6 +87,22 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   acciones de SQM, va en Materias Primas; Quiñenco, en Conglomerados).
 - No se pudo confirmar si la revisión trimestral vigente desde el 1 dic 2026 cambió la nómina.
 
+### D24 · Página Chile con datos reales
+
+- **Indicadores con nombre exacto.** `CLP=X` se rotula "USD/CLP de mercado (no es el dólar
+  observado)"; `HG=F`, "futuro COMEX". El MSCI IPSA (`MXIPSAPC.SN`) no tiene histórico diario en
+  Yahoo: se arma con barras horarias desde su inicio (1 sep 2026), marcado "≈"; YTD y 1A quedan
+  en "—" hasta que el índice cumpla la historia necesaria. La UF muestra "Sin fuente disponible".
+- **Mapa de calor** con tokens propios (`--heat-pos/neg/neutral`) que mantienen el texto legible
+  (≥4,5:1) en ambos temas; umbral de color por periodo en `config/heatmap.ts`. Sin capitalización
+  no hay tamaño honesto: esas acciones se listan aparte. En celular, lista por sector.
+- **Capitalización, P/U, dividendos y 52 semanas** vienen de Yahoo `quote` vía `yahoo-finance2`
+  (maneja cookie y crumb), validados con Zod y con caché de 2 min.
+- **Estado del mercado** = el que informa la fuente (`marketState`), no un horario propio, hasta
+  confirmar el horario oficial (D7).
+- **Refresco:** con el mercado abierto, `router.refresh()` cada 2 min si la pestaña está visible;
+  el servidor responde desde su caché.
+
 ### D7 · Horario de la Bolsa de Santiago pendiente de confirmación oficial
 
 - Cambió de plataforma (Nasdaq Eqlipse) el 20 jul 2026. Yahoo informa pre-apertura 09:00–09:30

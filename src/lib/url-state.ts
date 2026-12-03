@@ -5,7 +5,7 @@ import { esPeriodo, PERIODO_POR_DEFECTO, type Periodo } from "@/config/periodos"
  * Parámetros que sobreviven al cambiar de mercado. Los filtros (sector, orden…)
  * no se arrastran porque cada mercado tiene sus propios sectores y empresas.
  */
-const PARAMS_COMPARTIDOS = ["periodo", "vista"] as const;
+const PARAMS_COMPARTIDOS = ["periodo", "vista", "color", "moneda"] as const;
 
 /** Lo mínimo que se necesita leer de la URL: sirve para URLSearchParams y ReadonlyURLSearchParams. */
 export type ParamsLectura = Pick<URLSearchParams, "get" | "toString">;
@@ -29,6 +29,22 @@ export function hrefMercado(mercado: MercadoId, params: ParamsLectura | null | u
   }
   if (siguiente.get("periodo") === PERIODO_POR_DEFECTO) siguiente.delete("periodo");
   return conQuery(MERCADOS[mercado].ruta, siguiente);
+}
+
+/**
+ * Misma página cambiando un solo parámetro; `null` (o el valor por defecto) lo quita de la URL.
+ */
+export function hrefConParam(
+  pathname: string,
+  params: ParamsLectura | null | undefined,
+  clave: string,
+  valor: string | null,
+  porDefecto?: string,
+): string {
+  const siguiente = new URLSearchParams(params?.toString() ?? "");
+  if (valor === null || valor === porDefecto) siguiente.delete(clave);
+  else siguiente.set(clave, valor);
+  return conQuery(pathname, siguiente);
 }
 
 /**

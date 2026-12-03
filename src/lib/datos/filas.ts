@@ -2,9 +2,9 @@ import type { Periodo } from "@/config/periodos";
 import type { EmpresaChile } from "@/config/universo-chile";
 import { convertirSerie, type TiposDeCambio } from "@/lib/calculos/monedas";
 import { calcularSorpresa, volumenRelativo } from "@/lib/calculos/sorpresa";
-import { calcularVariacion } from "@/lib/calculos/variaciones";
-import type { SerieDiaria } from "@/lib/providers/tipos";
-import type { Moneda, MonedaNativa } from "@/types/mercado";
+import { calcularVariacion, type Tramo } from "@/lib/calculos/variaciones";
+import type { Fundamentales, SerieDiaria } from "@/lib/providers/tipos";
+import type { Moneda, MonedaNativa, Sesion } from "@/types/mercado";
 
 export type MotivoSinDato =
   | "fuente-no-disponible"
@@ -30,8 +30,17 @@ export interface FilaVariacion {
   /** Sorpresa en σ (idea 1); `null` si no hay historia suficiente. */
   sorpresa: number | null;
   volumenRelativo: number | null;
+  /** Monto transado en el periodo, en moneda nativa (Σ cierre × volumen). */
+  montoTransado: number | null;
+  /** Cierres ajustados del periodo (muestreados), para el mini gráfico. */
+  trayectoria: number[] | null;
   /** La variación usa al menos un cierre reconstruido con datos intradía (D22): se muestra "≈". */
   aproximada: boolean;
+  capitalizacion: number | null;
+  pu: number | null;
+  dividendYield: number | null;
+  minimo52: number | null;
+  maximo52: number | null;
 }
 
 export interface Conversion {
@@ -40,23 +49,50 @@ export interface Conversion {
   tipos: TiposDeCambio | null;
 }
 
+/** Reduce una serie a como máximo `maximo` puntos, conservando el primero y el último. */
+export function muestrear(valores: readonly number[], maximo: number): number[] {
+  if (valores.length <= maximo) return [...valores];
+  const paso = (valores.length - 1) / (maximo - 1);
+  return Array.from({ length: maximo }, (_, i) => valores[Math.round(i * paso)]!);
+}
+
+/** Cierres ajustados del tramo, base incluida, para dibujar la trayectoria del periodo. */
+export function trayectoriaDeTramo(sesiones: readonly Sesion[], tramo: Tramo, maximo = 60) {
+  const valores = sesiones
+    .slice(tramo.indiceBase, tramo.indiceFin + 1)
+    .map((s) => s.cierreAjustado);
+  return valores.length >= 2 ? muestrear(valores, maximo) : null;
+}
+
+function montoDelTramo(sesiones: readonly Sesion[], tramo: Tramo): number {
+  return sesiones
+    .slice(tramo.indiceBase + 1, tramo.indiceFin + 1)
+    .reduce((suma, s) => suma + s.cierre * s.volumen, 0);
+}
+
 /** Arma la fila de una acción a partir de su serie (o `null` si la fuente falló). Función pura. */
 export function calcularFila(
   empresa: EmpresaChile,
   serie: SerieDiaria | null,
   periodo: Periodo,
   conversion: Conversion,
+  fundamentales: Fundamentales | null = null,
 ): FilaVariacion {
   const base = {
     ticker: empresa.ticker,
     nombre: empresa.nombre,
     nombreCorto: empresa.nombreCorto,
     sector: empresa.sector,
+    precio: serie?.sesiones.at(-1)?.cierre ?? null,
+    horaPrecio: serie?.horaUltimoPrecio ?? null,
+    capitalizacion: fundamentales?.capitalizacion ?? null,
+    pu: fundamentales?.pu ?? null,
+    dividendYield: fundamentales?.dividendYield ?? null,
+    minimo52: fundamentales?.minimo52 ?? null,
+    maximo52: fundamentales?.maximo52 ?? null,
   };
   const vacia = (motivo: MotivoSinDato): FilaVariacion => ({
     ...base,
-    precio: serie?.sesiones.at(-1)?.cierre ?? null,
-    horaPrecio: serie?.horaUltimoPrecio ?? null,
     variacion: null,
     motivo,
     fechaBase: null,
@@ -64,6 +100,8 @@ export function calcularFila(
     sesiones: null,
     sorpresa: null,
     volumenRelativo: null,
+    montoTransado: null,
+    trayectoria: null,
     aproximada: false,
   });
 
@@ -79,10 +117,10 @@ export function calcularFila(
   if (!resultado.ok) return vacia(resultado.motivo);
 
   const sorpresa = calcularSorpresa(sesiones, resultado.tramo);
+  // El monto transado se mide siempre en moneda nativa, sobre la serie original.
+  const tramoOriginal = calcularVariacion(serie.sesiones, periodo);
   return {
     ...base,
-    precio: serie.sesiones.at(-1)?.cierre ?? null,
-    horaPrecio: serie.horaUltimoPrecio,
     variacion: resultado.variacion,
     motivo: null,
     fechaBase: resultado.base.fecha,
@@ -90,6 +128,8 @@ export function calcularFila(
     sesiones: resultado.sesiones,
     sorpresa: sorpresa.ok ? sorpresa.z : null,
     volumenRelativo: volumenRelativo(sesiones, resultado.tramo),
+    montoTransado: tramoOriginal.ok ? montoDelTramo(serie.sesiones, tramoOriginal.tramo) : null,
+    trayectoria: periodo === "1D" ? null : trayectoriaDeTramo(sesiones, resultado.tramo),
     aproximada: resultado.aproximada,
   };
 }

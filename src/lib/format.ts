@@ -27,9 +27,14 @@ export function formatearNumero(valor: number, maxDecimales = 0, minDecimales = 
 }
 
 /** `$12.450,50` o `US$ 189,42`. */
-export function formatearPrecio(valor: number, moneda: MonedaNativa): string {
+export function formatearPrecio(valor: number, moneda: MonedaNativa, decimales = 2): string {
   const signo = valor < 0 ? MENOS : "";
-  return `${signo}${PREFIJO[moneda]}${formatearNumero(Math.abs(valor), 2, 2)}`;
+  return `${signo}${PREFIJO[moneda]}${formatearNumero(Math.abs(valor), decimales, decimales)}`;
+}
+
+/** Fracción como porcentaje sin signo forzado: 0,046 → `4,60%`. */
+export function formatearPorcentaje(fraccion: number, decimales = 2): string {
+  return `${formatearNumero(fraccion * 100, decimales, decimales)}%`;
 }
 
 /** Variación expresada como fracción (0,0124) → `+1,24%`; `0,00%` sin signo. */

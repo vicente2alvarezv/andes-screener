@@ -48,6 +48,10 @@ con un selector de periodo global (1D, 1S, 1M, 3M, YTD, 1A). Pensado como proyec
   - [ ] Supabase: esquema, RLS, backfill de 5 años y series `CLP=X`, UF y `HG=F`.
 - [ ] **Fase 2 · Página Chile**: estado del mercado, indicadores, heatmap, rankings, tabla, refresco.
       Idea 1 (mapa de sorpresas, `?color=sigma`) e idea 3 en Chile (`?moneda=clp|usd|uf`).
+  - [x] Barra de estado, tira de indicadores (MSCI IPSA, dólar, cobre; UF sin fuente), mapa de
+        calor por sector con modo σ, lista por sector en celular, rankings con "lo inusual",
+        tabla ordenable por URL y refresco cada 2 min con el mercado abierto.
+  - [ ] Filtros, selector de columnas, exportar CSV, tooltip enriquecido, selector de moneda.
 - [ ] **Fase 3 · Página Internacional**: ~100 mayores del S&P 500 con sectores GICS. Series
       `^GSPC`, ETF sectoriales y `^TNX`. Idea 3 en Internacional e idea 4 (puente Santiago–NY).
 - [ ] **Fase 4 · Noticias**: ingesta RSS, deduplicación y etiquetado conservador de tickers.

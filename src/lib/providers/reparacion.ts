@@ -40,6 +40,30 @@ export function resumirIntradiaPorDia(
 }
 
 /**
+ * Agrega como sesiones aproximadas las fechas que solo existen en los datos intradía (para series
+ * sin histórico diario, como el MSCI IPSA en Yahoo). Las fechas ya presentes no se tocan.
+ */
+export function completarConIntradia(
+  sesiones: readonly Sesion[],
+  intradia: ReadonlyMap<string, ResumenIntradia>,
+): { sesiones: Sesion[]; agregadas: number } {
+  const existentes = new Set(sesiones.map((s) => s.fecha));
+  const nuevas: Sesion[] = [];
+  for (const [fecha, dia] of intradia) {
+    if (existentes.has(fecha)) continue;
+    nuevas.push({
+      fecha,
+      cierre: dia.cierre,
+      cierreAjustado: dia.cierre,
+      volumen: dia.volumen,
+      aproximada: true,
+    });
+  }
+  const todas = [...sesiones, ...nuevas].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return { sesiones: todas, agregadas: nuevas.length };
+}
+
+/**
  * Desde jul 2026 Yahoo entrega días "congelados" en la serie diaria de Santiago: repite el cierre
  * anterior con volumen 0 aunque hubo transacciones (D22). Cuando hay barras intradía con volumen
  * para ese día, se reemplaza el cierre por el último precio transado y se marca `aproximada`.

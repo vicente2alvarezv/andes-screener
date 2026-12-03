@@ -1,10 +1,18 @@
+import YahooFinance from "yahoo-finance2";
 import { z } from "zod";
 import { FUENTE_YAHOO } from "@/config/fuentes";
 import type { Sesion } from "@/types/mercado";
-import { fechaEnZona, repararSerieDiaria, resumirIntradiaPorDia } from "./reparacion";
+import {
+  completarConIntradia,
+  fechaEnZona,
+  repararSerieDiaria,
+  resumirIntradiaPorDia,
+} from "./reparacion";
 import {
   ErrorFuente,
+  type Fundamentales,
   type MarketDataProvider,
+  type OpcionesSerie,
   type RangoHistorico,
   type SerieDiaria,
 } from "./tipos";
@@ -126,10 +134,44 @@ async function pedirChart(
   return validado.data;
 }
 
+/** Campos de `v7/finance/quote` que usa la app. La librería maneja la cookie y el "crumb". */
+const EsquemaCotizacionYahoo = z.object({
+  symbol: z.string(),
+  marketCap: z.number().nullish(),
+  trailingPE: z.number().nullish(),
+  /** Viene en porcentaje (4,6 = 4,6 %). `trailingAnnualDividendYield` es inconsistente (D5). */
+  dividendYield: z.number().nullish(),
+  fiftyTwoWeekLow: z.number().nullish(),
+  fiftyTwoWeekHigh: z.number().nullish(),
+  exchangeDataDelayedBy: z.number().nullish(),
+  marketState: z.string().nullish(),
+});
+
+export function normalizarCotizacionYahoo(
+  cotizacion: z.infer<typeof EsquemaCotizacionYahoo>,
+): Fundamentales {
+  return {
+    simbolo: cotizacion.symbol,
+    capitalizacion: cotizacion.marketCap ?? null,
+    pu: cotizacion.trailingPE ?? null,
+    dividendYield: cotizacion.dividendYield != null ? cotizacion.dividendYield / 100 : null,
+    minimo52: cotizacion.fiftyTwoWeekLow ?? null,
+    maximo52: cotizacion.fiftyTwoWeekHigh ?? null,
+    retrasoMinutos: cotizacion.exchangeDataDelayedBy ?? null,
+    estadoMercado: cotizacion.marketState ?? null,
+  };
+}
+
+const clienteYahoo = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
+
 export const proveedorYahoo: MarketDataProvider = {
   nombre: FUENTE_YAHOO.nombre,
 
-  async obtenerSerieDiaria(simbolo: string, rango: RangoHistorico): Promise<SerieDiaria> {
+  async obtenerSerieDiaria(
+    simbolo: string,
+    rango: RangoHistorico,
+    opciones: OpcionesSerie = {},
+  ): Promise<SerieDiaria> {
     const [diaria, horaria] = await Promise.all([
       pedirChart(simbolo, { range: rango, interval: "1d", events: "div,split" }),
       // Las barras horarias solo sirven para reparar: si fallan, la serie diaria sigue sola.
@@ -138,7 +180,32 @@ export const proveedorYahoo: MarketDataProvider = {
 
     const serie = normalizarChartYahoo(diaria, simbolo);
     if (!horaria) return serie;
-    const reparada = repararSerieDiaria(serie.sesiones, barrasIntradia(horaria, simbolo));
+    const intradia = barrasIntradia(horaria, simbolo);
+
+    if (opciones.completarConIntradia) {
+      const completa = completarConIntradia(serie.sesiones, intradia);
+      return { ...serie, sesiones: completa.sesiones, sesionesAproximadas: completa.agregadas };
+    }
+    const reparada = repararSerieDiaria(serie.sesiones, intradia);
     return { ...serie, sesiones: reparada.sesiones, sesionesAproximadas: reparada.reparadas };
+  },
+
+  async obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {
+    let crudo: unknown;
+    try {
+      // Validamos nosotros con Zod: la validación interna de la librería se desactiva.
+      crudo = await clienteYahoo.quote([...simbolos], {}, { validateResult: false });
+    } catch (error) {
+      throw new ErrorFuente(FUENTE_YAHOO.nombre, simbolos.join(","), String(error));
+    }
+    const validado = z.array(z.unknown()).safeParse(crudo);
+    if (!validado.success) {
+      throw new ErrorFuente(FUENTE_YAHOO.nombre, "quote", "formato inesperado");
+    }
+    // Una cotización con forma inesperada se descarta sola, sin botar las demás.
+    return validado.data.flatMap((item) => {
+      const cotizacion = EsquemaCotizacionYahoo.safeParse(item);
+      return cotizacion.success ? [normalizarCotizacionYahoo(cotizacion.data)] : [];
+    });
   },
 };
