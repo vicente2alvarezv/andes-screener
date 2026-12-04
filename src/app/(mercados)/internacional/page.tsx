@@ -7,7 +7,7 @@ import { PaginaMercado } from "@/components/mercado/PaginaMercado";
 export const metadata: Metadata = {
   title: "Mercado de Estados Unidos",
   description:
-    "Las 100 mayores empresas del S&P 500: mapa de calor, rankings, noticias y screener.",
+    "Las mayores empresas de Estados Unidos: mapa de calor, rankings, noticias y screener.",
 };
 
 export default function PaginaInternacional({ searchParams }: PageProps<"/internacional">) {

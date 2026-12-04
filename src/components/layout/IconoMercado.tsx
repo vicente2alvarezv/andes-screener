@@ -1,5 +1,5 @@
-import { Clock } from "lucide-react";
-import type { SeccionId } from "@/config/mercados";
+import { Clock, Wallet } from "lucide-react";
+import { INVERSIONES, type OpcionMenuId } from "@/config/mercados";
 import { cn } from "@/lib/utils";
 
 /**
@@ -59,10 +59,17 @@ function BanderaUsa({ className }: { className?: string }) {
   );
 }
 
-export function IconoMercado({ mercado, className }: { mercado: SeccionId; className?: string }) {
+export function IconoMercado({
+  mercado,
+  className,
+}: {
+  mercado: OpcionMenuId;
+  className?: string;
+}) {
   if (mercado === "chile") return <BanderaChile className={className} />;
   if (mercado === "internacional") return <BanderaUsa className={className} />;
+  const Icono = mercado === INVERSIONES.id ? Wallet : Clock;
   return (
-    <Clock aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
+    <Icono aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
   );
 }

@@ -58,6 +58,18 @@ export function esMercadoId(valor: unknown): valor is MercadoId {
   return typeof valor === "string" && (MERCADO_IDS as readonly string[]).includes(valor);
 }
 
+/** Lista propia de cada persona, en el mismo menú. */
+export const INVERSIONES = {
+  id: "inversiones",
+  nombre: "Mis inversiones",
+  titulo: "Mis inversiones",
+  ruta: "/mis-inversiones",
+  atajo: "m",
+} as const;
+
+/** Opciones del menú principal. */
+export type OpcionMenuId = SeccionId | typeof INVERSIONES.id;
+
 /** Devuelve el mercado al que pertenece una ruta (`/chile/SQM-B` → `chile`). */
 export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
   const primerSegmento = pathname?.split("/")[1];

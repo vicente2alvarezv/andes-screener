@@ -1,8 +1,8 @@
 import { cacheLife, io } from "next/cache";
-import { FUTUROS } from "@/config/futuros";
+import { FUTUROS, GRUPO_TECNOLOGICAS, TECNOLOGICAS } from "@/config/futuros";
 import { UNIVERSO_USA } from "@/config/universo-usa";
 import { fechaEnZona } from "@/lib/providers/reparacion";
-import type { Fundamentales } from "@/lib/providers/tipos";
+import type { Fundamentales, PrecioDelDia } from "@/lib/providers/tipos";
 import { proveedorYahoo } from "@/lib/providers/yahoo";
 import type { TarjetaIndicador } from "./indicadores";
 import { obtenerFundamentales } from "./series";
@@ -62,18 +62,66 @@ export function moverseFueraDeHorario(
   };
 }
 
+const fechaChile = (iso: string) => fechaEnZona(Date.parse(iso) / 1000, "America/Santiago");
+
+/**
+ * Tarjeta de una acción que se sigue las 24 horas. Con la bolsa abierta compara con el cierre de ayer;
+ * cuando cierra, el precio de fuera de horario con el último cierre. Pura.
+ */
+export function tarjetaTecnologica(
+  empresa: { ticker: string; nombreCorto: string },
+  cotizacion: Fundamentales | undefined,
+  precios: readonly PrecioDelDia[] | null,
+): TarjetaIndicador {
+  const fuera = cotizacion?.fueraDeHorario ?? null;
+  const valor = fuera?.precio ?? cotizacion?.precio ?? null;
+  const hora = fuera?.hora ?? cotizacion?.horaPrecio ?? null;
+  const referencia = (fuera ? cotizacion?.precio : cotizacion?.cierreAnterior) ?? null;
+  // Fuera de horario, la línea parte en el cierre: solo entran los precios posteriores.
+  const desde = fuera && cotizacion?.horaPrecio ? Date.parse(cotizacion.horaPrecio) : 0;
+  const tramo = (precios ?? []).filter((p) => p.hora >= desde).map((p) => p.precio);
+  return {
+    codigo: empresa.ticker,
+    nombre: empresa.nombreCorto,
+    detalle:
+      fuera?.momento === "antes"
+        ? "Antes de la apertura"
+        : fuera
+          ? "Después del cierre"
+          : "En la bolsa",
+    grupo: GRUPO_TECNOLOGICAS,
+    unidad: "USD",
+    decimales: 2,
+    neutro: false,
+    valor,
+    fecha: hora ? fechaChile(hora) : null,
+    hora,
+    variacion: valor && referencia ? valor / referencia - 1 : null,
+    cambioPuntosBase: null,
+    aproximada: false,
+    trayectoria: referencia && tramo.length > 0 ? [referencia, ...tramo] : null,
+    motivo: valor ? null : "Fuente no disponible, reintentando",
+  };
+}
+
 async function futurosCacheados(): Promise<RespuestaFuturos> {
   "use cache: remote";
   cacheLife({ stale: 60, revalidate: 120, expire: 24 * 3600 });
-  const [futuros, acciones, trayectorias] = await Promise.all([
+  const tecnologicas = TECNOLOGICAS.flatMap((t) => UNIVERSO_USA.find((e) => e.ticker === t) ?? []);
+  const [futuros, acciones, trayectorias, trayectoriasTec] = await Promise.all([
     obtenerFundamentales(FUTUROS.map((f) => f.simbolo)),
     obtenerFundamentales(UNIVERSO_USA.map((e) => e.simboloYahoo)).catch(() => []),
     Promise.all(
       FUTUROS.map((f) => proveedorYahoo.obtenerPreciosDelDia(f.simbolo).catch(() => null)),
     ),
+    Promise.all(
+      tecnologicas.map((e) =>
+        proveedorYahoo.obtenerPreciosDelDia(e.simboloYahoo, true).catch(() => null),
+      ),
+    ),
   ]);
   const porSimbolo = new Map(futuros.map((c) => [c.simbolo, c]));
-  const tarjetas = FUTUROS.map((f, i): TarjetaIndicador => {
+  const deFuturos = FUTUROS.map((f, i): TarjetaIndicador => {
     const c = porSimbolo.get(f.simbolo);
     const precios = trayectorias[i];
     return {
@@ -85,25 +133,28 @@ async function futurosCacheados(): Promise<RespuestaFuturos> {
       decimales: f.decimales,
       neutro: false,
       valor: c?.precio ?? null,
-      fecha: c?.horaPrecio
-        ? fechaEnZona(Date.parse(c.horaPrecio) / 1000, "America/Santiago")
-        : null,
+      fecha: c?.horaPrecio ? fechaChile(c.horaPrecio) : null,
       hora: c?.horaPrecio ?? null,
       variacion: c?.precio && c.cierreAnterior ? c.precio / c.cierreAnterior - 1 : null,
       cambioPuntosBase: null,
       aproximada: false,
       // Parte en el cierre anterior: la línea termina arriba o abajo igual que el porcentaje.
-      trayectoria: precios && c?.cierreAnterior ? [c.cierreAnterior, ...precios] : null,
+      trayectoria:
+        precios && c?.cierreAnterior ? [c.cierreAnterior, ...precios.map((p) => p.precio)] : null,
       motivo: c?.precio ? null : "Fuente no disponible, reintentando",
     };
   });
-  if (tarjetas.every((t) => t.valor === null)) throw new Error("La fuente no entregó futuros");
+  if (deFuturos.every((t) => t.valor === null)) throw new Error("La fuente no entregó futuros");
 
   const cotizaciones = new Map(acciones.map((c) => [c.simbolo, c]));
+  const deAcciones = tecnologicas.map((e, i) =>
+    tarjetaTecnologica(e, cotizaciones.get(e.simboloYahoo), trayectoriasTec[i] ?? null),
+  );
+  const deIndices = deFuturos.filter((t) => t.grupo === "Bolsa de EE.UU.");
   return {
-    tarjetas,
+    tarjetas: [...deIndices, ...deAcciones, ...deFuturos.filter((t) => !deIndices.includes(t))],
     ultimoPrecio:
-      tarjetas
+      deFuturos
         .flatMap((t) => t.hora ?? [])
         .sort()
         .at(-1) ?? null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INDICADORES_CHILE } from "@/config/indicadores";
-import { moverseFueraDeHorario } from "@/lib/datos/futuros";
+import { moverseFueraDeHorario, tarjetaTecnologica } from "@/lib/datos/futuros";
 import { calcularIndicador } from "@/lib/datos/indicadores";
 import { usarCierreIntradia } from "@/lib/providers/reparacion";
 import { normalizarCotizacionYahoo } from "@/lib/providers/yahoo";
@@ -18,7 +18,7 @@ describe("cotización de Yahoo", () => {
     expect(
       normalizarCotizacionYahoo({ ...base, postMarketPrice: 102, postMarketTime: hora(22) })
         .fueraDeHorario,
-    ).toEqual({ precio: 102, momento: "despues" });
+    ).toEqual({ precio: 102, hora: hora(22).toISOString(), momento: "despues" });
     // El precio de antes de la apertura de ese mismo día ya es viejo.
     expect(
       normalizarCotizacionYahoo({ ...base, preMarketPrice: 98, preMarketTime: hora(13) })
@@ -51,6 +51,43 @@ describe("acciones fuera de horario", () => {
     expect(suben.map((f) => f.ticker)).toEqual(["B", "A"]);
     expect(bajan.map((f) => f.ticker)).toEqual(["C"]);
     expect(bajan[0]!.variacion).toBeCloseTo(-0.03, 10);
+  });
+});
+
+describe("tecnológicas las 24 horas", () => {
+  const nvidia = { ticker: "NVDA", nombreCorto: "Nvidia" };
+  const cerrada = {
+    symbol: "NVDA",
+    regularMarketPrice: 150,
+    regularMarketTime: hora(21),
+    regularMarketPreviousClose: 120,
+  };
+  const precios = [
+    { hora: hora(20).getTime(), precio: 149 },
+    { hora: hora(22).getTime(), precio: 153 },
+  ];
+
+  it("con la bolsa cerrada compara el precio de fuera de horario con el último cierre", () => {
+    const c = normalizarCotizacionYahoo({
+      ...cerrada,
+      postMarketPrice: 153,
+      postMarketTime: hora(22),
+    });
+    const t = tarjetaTecnologica(nvidia, c, precios);
+    expect(t.variacion).toBeCloseTo(0.02, 10);
+    expect(t.trayectoria).toEqual([150, 153]);
+  });
+
+  it("con la bolsa abierta compara con el cierre anterior", () => {
+    const t = tarjetaTecnologica(nvidia, normalizarCotizacionYahoo(cerrada), precios);
+    expect(t.variacion).toBeCloseTo(0.25, 10);
+    expect(t.trayectoria).toEqual([120, 149, 153]);
+  });
+
+  it("sin cotización no inventa un precio", () => {
+    const t = tarjetaTecnologica(nvidia, undefined, null);
+    expect([t.valor, t.variacion, t.trayectoria]).toEqual([null, null, null]);
+    expect(t.motivo).not.toBeNull();
   });
 });
 

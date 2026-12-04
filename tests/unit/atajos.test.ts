@@ -25,6 +25,7 @@ describe("seccionDesdeAtajo", () => {
     expect(seccionDesdeAtajo(evento("c"))).toBe("chile");
     expect(seccionDesdeAtajo(evento("i"))).toBe("internacional");
     expect(seccionDesdeAtajo(evento("f"))).toBe("futuros");
+    expect(seccionDesdeAtajo(evento("m"))).toBe("inversiones");
     expect(seccionDesdeAtajo(evento("C"))).toBe("chile");
   });
 

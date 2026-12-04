@@ -83,5 +83,26 @@ export const FUTUROS: readonly Futuro[] = [
   },
 ];
 
+/**
+ * Tecnológicas que se siguen en /futuros con el precio de la propia acción, también antes de abrir y
+ * después del cierre. CME lista futuros de algunas (`SNVDA=F`…), pero se transan tan poco que su último
+ * precio puede tener días, y Anthropic no tiene (verificado el 2026-12-04, ver D37).
+ */
+export const GRUPO_TECNOLOGICAS = "Tecnológicas";
+export const TECNOLOGICAS: readonly string[] = [
+  "NVDA",
+  "ANT",
+  "AMZN",
+  "AAPL",
+  "MSFT",
+  "GOOGL",
+  "META",
+  "TSLA",
+  "AVGO",
+  "AMD",
+  "MU",
+  "SPCX",
+];
+
 /** Sin precios nuevos por este tiempo, el mercado de futuros está en pausa (retraso incluido). */
 export const MINUTOS_PAUSA_FUTUROS = 30;

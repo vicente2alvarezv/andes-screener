@@ -2,6 +2,7 @@
 
 import { ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BotonInversion } from "@/components/inversiones/BotonInversion";
 import { enlaceGoogle, enlaceYahoo } from "@/config/enlaces";
 import type { MercadoId } from "@/config/mercados";
 import type { FilaFicha } from "@/lib/datos/filas";
@@ -76,14 +77,15 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const enlace = e.target instanceof Element ? e.target.closest("[data-accion]") : null;
       const elegido = enlace?.getAttribute("data-accion");
-      if (!elegido) return;
+      // Puede haber una ficha por mercado en la página: abre la que conoce la acción.
+      if (!elegido || !filas.some((f) => f.ticker === elegido)) return;
       e.preventDefault();
       setTicker(elegido);
       dialogo.current?.showModal();
     };
     document.addEventListener("click", abrir);
     return () => document.removeEventListener("click", abrir);
-  }, []);
+  }, [filas]);
 
   const google = fila ? enlaceGoogle(fila.ticker, fila.bolsa) : null;
   const datos = fila
@@ -100,7 +102,7 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
   return (
     <dialog
       ref={dialogo}
-      aria-labelledby="ficha-titulo"
+      aria-labelledby={`ficha-titulo-${mercado}`}
       onClose={() => setTicker(null)}
       onClick={(e) => {
         // Un toque fuera del contenido cierra la ficha.
@@ -112,7 +114,7 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
         <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-5">
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="ficha-titulo" className="text-lg font-semibold">
+              <h2 id={`ficha-titulo-${mercado}`} className="text-lg font-semibold">
                 {fila.nombre}
               </h2>
               <p className="text-xs text-text-muted">
@@ -137,6 +139,7 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
               <span className="ml-1.5 text-xs text-text-subtle">{periodo.toLowerCase()}</span>
             </span>
           </p>
+          <BotonInversion mercado={mercado} ticker={fila.ticker} largo />
           <Historia key={fila.ticker} mercado={mercado} ticker={fila.ticker} moneda={moneda} />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-3">
             {datos.map(([titulo, valor, formato]) => (

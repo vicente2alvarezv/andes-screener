@@ -44,7 +44,13 @@ export interface Fundamentales {
   horaPrecio: string | null;
   cierreAnterior: number | null;
   /** Último precio antes de la apertura o después del cierre, si es posterior a `precio`. */
-  fueraDeHorario: { precio: number; momento: "antes" | "despues" } | null;
+  fueraDeHorario: { precio: number; hora: string; momento: "antes" | "despues" } | null;
+}
+
+export interface PrecioDelDia {
+  /** Milisegundos desde 1970. */
+  hora: number;
+  precio: number;
 }
 
 /** Cambiar de fuente de datos es cambiar esta implementación, no reescribir la app (§6.1). */
@@ -56,8 +62,8 @@ export interface MarketDataProvider {
     opciones?: OpcionesSerie,
   ): Promise<SerieDiaria>;
   obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]>;
-  /** Precios de la jornada en curso cada 15 minutos. */
-  obtenerPreciosDelDia(simbolo: string): Promise<number[]>;
+  /** Precios de la jornada en curso cada 15 minutos, con o sin los de fuera de horario. */
+  obtenerPreciosDelDia(simbolo: string, conFueraDeHorario?: boolean): Promise<PrecioDelDia[]>;
 }
 
 /** Error de una fuente externa: la app lo convierte en "sin datos" para esa acción. */

@@ -46,6 +46,16 @@ const METODOLOGIA = [
     texto: `Se eligen por reglas, no por IA. Entran solo noticias de las últimas ${CONFIG_NOTICIAS.ventanaHoras} horas que nombran a alguna empresa del mercado (con criterio conservador: "Santander" a secas no cuenta, porque puede ser el grupo español). Suman puntos: cada empresa mencionada, temas que suelen mover una acción (resultados, dividendos, fusiones, reguladores…), cada medio adicional que publica lo mismo y que la acción se mueva fuera de lo común ese día. Lo reciente pesa más. Las notas que nombran a más de ${CONFIG_NOTICIAS.maximoEmpresasPorNoticia} empresas (rankings, carteras recomendadas) no entran, y una empresa aparece una sola vez entre las destacadas.`,
   },
   {
+    titulo: "Tecnológicas en Futuros",
+    texto:
+      "Se muestra el precio de la propia acción, también el de antes de la apertura y después del cierre, comparado con el último cierre de la bolsa. No se usan sus futuros porque se transan muy poco y su último precio puede tener días, ni los ETF de una sola acción, porque la mayoría multiplica el movimiento por dos.",
+  },
+  {
+    titulo: "Riesgo en Mis inversiones",
+    texto:
+      "Usa los retornos semanales de casi 2 años y el modelo de mercado (CAPM): cada acción se compara con su bolsa, el S&P 500 o el promedio de las acciones del MSCI IPSA según su tamaño. La beta mide cuánto la sigue; lo que la bolsa no explica es el riesgo propio de la empresa. Las mezclas se miden en pesos y se descuentan las dos bolsas y el dólar. “La que menos se movió” es la combinación de menor varianza, con un máximo por acción para que no quede todo en una. Una acción con menos de un año de historia no entra. Todo se calcula en tu dispositivo: tu lista y tus montos no se envían. Describe el pasado y no proyecta rentabilidades.",
+  },
+  {
     titulo: "Hora de actualización",
     texto:
       "“Actualizado” es la hora en que se consultó a la fuente el dato más antiguo de la página; “Última transacción”, la hora del último precio que informa la Bolsa. La página se refresca sola: en Chile cada 2 minutos con la bolsa abierta y cada 5 cuando cierra; en EE.UU., cada 3 y cada 15.",

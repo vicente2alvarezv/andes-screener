@@ -35,7 +35,7 @@ export const DEFINICIONES: Record<MercadoId, DefinicionMercado> = {
     sectores: SECTORES_USA,
     indicadores: INDICADORES_USA,
     moneda: "USD",
-    universoTexto: "mayores empresas del S&P 500",
+    universoTexto: "mayores empresas de Estados Unidos",
     bolsaTexto: "Bolsa de Nueva York",
     concurrencia: 25,
     // Resultado más pesado (100 acciones): se renueva con menos frecuencia para no gastar el cupo.

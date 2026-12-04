@@ -1,7 +1,8 @@
 import type { Empresa } from "@/types/mercado";
 
 /**
- * Las 100 empresas más grandes del S&P 500 por capitalización el 2026-12-03. Integrantes y sector
+ * Las 100 empresas más grandes del S&P 500 por capitalización el 2026-12-03, más SpaceX y Anthropic:
+ * llegaron a la bolsa en 2026, valen más de US$ 1,5 billones y todavía no entran al índice. Integrantes y sector
  * (GICS) desde la lista de Wikipedia; capitalización y bolsa desde Yahoo Finance. Una fila por
  * empresa: de las que tienen dos series de acciones queda una (Alphabet = GOOGL).
  */
@@ -35,6 +36,8 @@ type Fila = [
 ];
 
 const FILAS: readonly Fila[] = [
+  ["SPCX", "SPCX", "Space Exploration Technologies Corp.", "SpaceX", "Industrial", "NASDAQ"],
+  ["ANT", "ANT", "Anthropic, PBC", "Anthropic", "Tecnología", "NASDAQ"],
   ["AAPL", "AAPL", "Apple Inc.", "Apple", "Tecnología", "NASDAQ"],
   ["NVDA", "NVDA", "NVIDIA Corporation", "Nvidia", "Tecnología", "NASDAQ"],
   ["GOOGL", "GOOGL", "Alphabet Inc.", "Alphabet (Google)", "Comunicaciones", "NASDAQ"],

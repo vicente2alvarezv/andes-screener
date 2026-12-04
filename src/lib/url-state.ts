@@ -1,4 +1,10 @@
-import { FUTUROS, MERCADOS, type MercadoId, type SeccionId } from "@/config/mercados";
+import {
+  FUTUROS,
+  INVERSIONES,
+  MERCADOS,
+  type MercadoId,
+  type OpcionMenuId,
+} from "@/config/mercados";
 import { esPeriodo, PERIODO_POR_DEFECTO, type Periodo } from "@/config/periodos";
 
 /**
@@ -32,7 +38,11 @@ export function hrefMercado(mercado: MercadoId, params: ParamsLectura | null | u
 }
 
 /** URL de una opción del menú principal. */
-export function hrefSeccion(seccion: SeccionId, params: ParamsLectura | null | undefined): string {
+export function hrefSeccion(
+  seccion: OpcionMenuId,
+  params: ParamsLectura | null | undefined,
+): string {
+  if (seccion === INVERSIONES.id) return INVERSIONES.ruta;
   return seccion === FUTUROS.id ? FUTUROS.ruta : hrefMercado(seccion, params);
 }
 

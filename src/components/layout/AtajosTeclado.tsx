@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { seccionDesdeAtajo } from "@/lib/atajos";
 import { hrefSeccion } from "@/lib/url-state";
 
-/** Atajos globales: `C` lleva a Chile, `I` a Estados Unidos y `F` a Futuros. No dibuja nada. */
+/** Atajos globales: `C` lleva a Chile, `I` a Estados Unidos, `F` a Futuros y `M` a Mis inversiones. No dibuja nada. */
 export function AtajosTeclado() {
   const router = useRouter();
 

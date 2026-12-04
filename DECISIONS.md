@@ -285,6 +285,25 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - El cambio de un sector es el promedio de sus empresas según capitalización. Todo lo que el plato
   ofrece también está como enlaces, para teclado y lectores de pantalla.
 
+### D37 · Tecnológicas en Futuros con el precio de la propia acción (2026-12-04)
+
+- CME lista futuros de acciones (`SNVDA=F`…) y Yahoo los entrega, pero casi no se transan: el último
+  precio de varios tenía 1 a 7 días y el cierre con que se comparan era posterior, lo que daba cambios
+  falsos. Anthropic y AMD no tienen. Los ETF de una sola acción encontrados van a 2x.
+- Se usa la acción, con sus precios de antes de la apertura y después del cierre. De noche queda el
+  último precio con su hora.
+- SpaceX (SPCX) y Anthropic (ANT) entran al universo de EE.UU. aunque no estén en el S&P 500.
+
+### D38 · Mis inversiones: riesgo con CAPM, sin proyectar rentabilidades (2026-12-04)
+
+- La lista vive en `localStorage`. El navegador recibe los retornos de todas las acciones y calcula ahí:
+  el servidor nunca sabe qué eligió cada persona.
+- Modelo de mercado con retornos semanales (los diarios ensucian la comparación entre bolsas con horarios
+  distintos). El índice chileno se arma con las acciones del universo, porque Yahoo no tiene su historia.
+- Optimizador de mínima varianza con covarianzas de Ledoit-Wolf y tope por acción. Se descartó maximizar
+  retorno/riesgo: en una prueba con datos desde 2010 prometía mucho más de lo que después rendía.
+- No se muestra el retorno esperado del CAPM ni qué comprar: la CMF lo considera asesoría de inversión.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

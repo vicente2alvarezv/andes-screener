@@ -14,6 +14,7 @@ import {
   type Fundamentales,
   type MarketDataProvider,
   type OpcionesSerie,
+  type PrecioDelDia,
   type RangoHistorico,
   type SerieDiaria,
 } from "./tipos";
@@ -177,7 +178,9 @@ function precioFueraDeHorario(c: CotizacionYahoo): Fundamentales["fueraDeHorario
     .filter((o) => o.precio != null && o.hora != null && o.hora.getTime() > cierre)
     .sort((a, b) => b.hora!.getTime() - a.hora!.getTime());
   const ultima = opciones[0];
-  return ultima ? { precio: ultima.precio!, momento: ultima.momento } : null;
+  return ultima
+    ? { precio: ultima.precio!, hora: ultima.hora!.toISOString(), momento: ultima.momento }
+    : null;
 }
 
 /** Yahoo a veces responde el dólar con otro símbolo que el pedido. */
@@ -233,10 +236,18 @@ export const proveedorYahoo: MarketDataProvider = {
     return { ...serie, sesiones: reparada.sesiones, sesionesAproximadas: reparada.reparadas };
   },
 
-  async obtenerPreciosDelDia(simbolo: string): Promise<number[]> {
-    const respuesta = await pedirChart(simbolo, { range: "1d", interval: "15m" });
-    const cierres = primerResultado(respuesta, simbolo).indicators.quote[0]?.close ?? [];
-    return cierres.filter((c): c is number => c !== null);
+  async obtenerPreciosDelDia(simbolo: string, conFueraDeHorario = false): Promise<PrecioDelDia[]> {
+    const respuesta = await pedirChart(simbolo, {
+      range: "1d",
+      interval: "15m",
+      includePrePost: String(conFueraDeHorario),
+    });
+    const { timestamp, indicators } = primerResultado(respuesta, simbolo);
+    const cierres = indicators.quote[0]?.close ?? [];
+    return (timestamp ?? []).flatMap((t, i) => {
+      const precio = cierres[i];
+      return precio == null ? [] : [{ hora: t * 1000, precio }];
+    });
   },
 
   async obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {

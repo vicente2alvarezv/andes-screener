@@ -115,7 +115,9 @@ export function TiraIndicadores({
               "gap-2.5",
               enGrilla ? "grid grid-cols-2" : "flex snap-x snap-mandatory overflow-x-auto pb-1",
               "sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:pb-0",
-              tarjetas.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+              tarjetas.length >= 5 && tarjetas.length % 4 !== 0
+                ? "lg:grid-cols-5"
+                : "lg:grid-cols-4",
             )}
           >
             {tarjetas.map((t) => (

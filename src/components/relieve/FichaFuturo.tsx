@@ -2,9 +2,11 @@
 
 import { ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BotonInversion } from "@/components/inversiones/BotonInversion";
 import { Sparkline } from "@/components/mercado/Sparkline";
 import { Variacion } from "@/components/mercado/Variacion";
 import { enlaceYahoo } from "@/config/enlaces";
+import { GRUPO_TECNOLOGICAS } from "@/config/futuros";
 import type { TarjetaIndicador } from "@/lib/datos/indicadores";
 import { formatearMomento, formatearNumero, formatearPrecio } from "@/lib/format";
 
@@ -51,7 +53,9 @@ export function FichaFuturo({
               <h2 id="ficha-futuro-titulo" className="text-lg font-semibold">
                 {t.nombre}
               </h2>
-              <p className="text-xs text-text-muted">Futuro · {t.detalle}</p>
+              <p className="text-xs text-text-muted">
+                {t.grupo === GRUPO_TECNOLOGICAS ? "Acción" : "Futuro"} · {t.detalle}
+              </p>
             </div>
             <button
               type="button"
@@ -72,9 +76,12 @@ export function FichaFuturo({
             </span>
             <span className="text-md">
               <Variacion valor={t.variacion} motivo={t.motivo} />
-              <span className="ml-1.5 text-xs text-text-subtle">desde el cierre anterior</span>
+              <span className="ml-1.5 text-xs text-text-subtle">desde el último cierre</span>
             </span>
           </p>
+          {t.grupo === GRUPO_TECNOLOGICAS && (
+            <BotonInversion mercado="internacional" ticker={t.codigo} largo />
+          )}
           {t.trayectoria && (
             <Sparkline valores={t.trayectoria} ancho={480} alto={140} className="h-auto w-full" />
           )}

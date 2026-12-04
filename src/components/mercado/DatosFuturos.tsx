@@ -109,6 +109,8 @@ export async function DatosFuturos() {
         para comprar o vender algo más adelante a un precio que se fija hoy. Los de la bolsa de
         EE.UU. se transan casi las 24 horas, de domingo en la tarde a viernes, así que muestran
         hacia dónde se mueven los precios cuando la bolsa está cerrada. No aseguran cómo va a abrir.
+        De las tecnológicas se muestra la propia acción, que también se transa antes de que abra la
+        bolsa y después de que cierra.
       </p>
       <div
         role="status"
@@ -132,7 +134,8 @@ export async function DatosFuturos() {
 
       <TiraIndicadores indicadores={datos.tarjetas} ahora={ahora} enGrilla />
       <p className="text-2xs text-text-subtle">
-        El porcentaje compara con el cierre anterior de cada futuro.
+        El porcentaje compara con el último cierre. Con la bolsa abierta, el de las tecnológicas
+        compara con el cierre del día anterior.
       </p>
 
       <Panel titulo={fuera?.titulo ?? "Acciones de EE.UU. fuera de horario"}>

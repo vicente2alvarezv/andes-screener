@@ -19,6 +19,7 @@ export const NOMBRE_BREVE: Readonly<Record<string, string>> = {
   "RTY=F": "Russell",
   "CL=F": "WTI",
   "BZ=F": "Brent",
+  GOOGL: "Google",
 };
 
 /** Nombres más cortos de los sectores que no siempre caben en la franja del plato. */
@@ -60,7 +61,7 @@ export const TEXTOS_RELIEVE: Record<SeccionId, TextosRelieve> = {
   futuros: {
     sujeto: { largo: "El futuro del S&P 500", corto: "El S&P 500" },
     tocarGrupo: "Toca un grupo para acercarte",
-    tocarPieza: "Toca un futuro para verlo",
-    verPieza: "Ver futuro",
+    tocarPieza: "Toca un bloque para verlo",
+    verPieza: "Ver precio",
   },
 };

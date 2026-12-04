@@ -8,9 +8,9 @@ import { etiquetarEmpresas } from "@/lib/calculos/noticias";
 import { leerTablaDolar } from "@/lib/providers/sii";
 
 describe("universo de EE.UU.", () => {
-  it("son 100 empresas sin repetir, cada una con sector y bolsa", () => {
-    expect(UNIVERSO_USA).toHaveLength(100);
-    expect(new Set(UNIVERSO_USA.map((e) => e.ticker)).size).toBe(100);
+  it("son 102 empresas sin repetir, cada una con sector y bolsa", () => {
+    expect(UNIVERSO_USA).toHaveLength(102);
+    expect(new Set(UNIVERSO_USA.map((e) => e.ticker)).size).toBe(102);
     for (const e of UNIVERSO_USA) {
       expect(SECTORES_USA).toContain(e.sector);
       expect(e.bolsa).toMatch(/^(NASDAQ|NYSE)$/);
