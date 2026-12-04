@@ -53,6 +53,30 @@ describe("normalizarChartYahoo", () => {
     expect(serie.horaUltimoPrecio).toBe("2026-12-03T15:00:00.000Z");
   });
 
+  describe("última barra sin cierre (pasa de noche, mientras Yahoo lo completa)", () => {
+    const sinCierre = (hora: string) => {
+      const copia = structuredClone(respuesta);
+      const r = copia.chart.result[0]!;
+      r.meta.regularMarketTime = ts(hora);
+      r.indicators.quote[0] = { close: [100, null, 102, null], volume: [1000, null, 2000, 3000] };
+      r.indicators.adjclose[0] = { adjclose: [99, null, 101, null] };
+      return normalizarChartYahoo(EsquemaChartYahoo.parse(copia), "PRUEBA.SN").sesiones;
+    };
+
+    it("usa el último precio de la bolsa si es de ese mismo día", () => {
+      expect(sinCierre("2026-12-03T19:00:00Z").at(-1)).toEqual({
+        fecha: "2026-12-03",
+        cierre: 105,
+        cierreAjustado: 105,
+        volumen: 3000,
+      });
+    });
+
+    it("no inventa la sesión si el último precio es de otro día", () => {
+      expect(sinCierre("2026-12-02T19:00:00Z").at(-1)!.fecha).toBe("2026-12-02");
+    });
+  });
+
   it("un símbolo inexistente es un error de la fuente, no una serie vacía", () => {
     const error = { chart: { result: null, error: { code: "Not Found", description: "No data" } } };
     expect(() => normalizarChartYahoo(EsquemaChartYahoo.parse(error), "X.SN")).toThrow(ErrorFuente);

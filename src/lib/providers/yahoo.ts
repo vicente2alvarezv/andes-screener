@@ -64,6 +64,9 @@ function primerResultado(respuesta: RespuestaChartYahoo, simbolo: string): Resul
  * Convierte la respuesta diaria de Yahoo al formato interno. Descarta barras sin cierre, usa la
  * fecha de la sesión en la zona horaria de la bolsa y deja una sola barra por fecha (Yahoo a
  * veces repite la del día en curso).
+ *
+ * De noche, Yahoo deja unas horas la última barra sin cierre. Se completa con el último precio de la
+ * bolsa si es de ese día: descartarla hacía que el 1D mostrara el movimiento de la rueda anterior.
  */
 export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: string): SerieDiaria {
   const { meta, timestamp, indicators } = primerResultado(respuesta, simbolo);
@@ -71,11 +74,17 @@ export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: st
   const volumenes = indicators.quote[0]?.volume ?? [];
   const ajustados = indicators.adjclose?.[0]?.adjclose;
 
+  const fechaUltimoPrecio =
+    meta.regularMarketTime != null
+      ? fechaEnZona(meta.regularMarketTime, meta.exchangeTimezoneName)
+      : null;
+
   const porFecha = new Map<string, Sesion>();
-  (timestamp ?? []).forEach((t, i) => {
-    const cierre = cierres[i];
-    if (cierre == null || !Number.isFinite(cierre) || cierre <= 0) return;
+  (timestamp ?? []).forEach((t, i, tiempos) => {
     const fecha = fechaEnZona(t, meta.exchangeTimezoneName);
+    const esUltima = i === tiempos.length - 1 && fecha === fechaUltimoPrecio;
+    const cierre = cierres[i] ?? (esUltima ? meta.regularMarketPrice : null);
+    if (cierre == null || !Number.isFinite(cierre) || cierre <= 0) return;
     porFecha.set(fecha, {
       fecha,
       cierre,
