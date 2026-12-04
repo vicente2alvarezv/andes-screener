@@ -38,7 +38,7 @@ export interface RotuloAjustado {
 }
 
 /** Píxeles bajo los que un texto ya no se lee. */
-const MINIMO_TEXTO = 7.6;
+const MINIMO_TEXTO = 7.2;
 const MINIMO_BOTON = 8.5;
 /** Con menos que esto conviene el nombre corto. */
 const MINIMO_NOMBRE_COMPLETO = 10.8;
@@ -67,8 +67,8 @@ function ajustarEn(
   px: number,
   medir: Medir,
 ): Omit<RotuloAjustado, "girado"> | null {
-  const anchoUtil = ancho - Math.min(9 * px, ancho * 0.14);
-  const altoUtil = alto - Math.min(5 * px, alto * 0.1);
+  const anchoUtil = ancho - Math.min(7 * px, ancho * 0.09);
+  const altoUtil = alto - Math.min(4 * px, alto * 0.08);
   for (let n = lineas.length; n > 0; n--) {
     const ajustadas = lineas.slice(0, n).map((l) => ajustarLinea(l, anchoUtil, maximo, px, medir));
     const total = ajustadas.reduce((suma, l) => suma + l.alto, 0);
@@ -191,7 +191,7 @@ export function ubicarNombreSector(
     const tamano = Math.min(ideal, (sector.ancho - 0.05) / medir(texto, 600));
     if (tamano < 6.8 * px) return;
     const largo = medir(texto, 600) * tamano;
-    const y = yo.frente - (cuarto === 0 ? sector.franja : 0) + 0.17 + tamano / 2;
+    const y = yo.frente - (cuarto === 0 ? sector.franja : 0) + 0.2 + tamano / 2;
 
     const tapadoEn = (corrimiento: number) => {
       const inicio = yo.izquierda + corrimiento;

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { enlaceYahoo } from "@/config/enlaces";
 import { esModoColor } from "@/config/heatmap";
 import { FUTUROS, type SeccionId } from "@/config/mercados";
-import { PERIODO_POR_DEFECTO } from "@/config/periodos";
+import { PERIODO_POR_DEFECTO, PERIODOS } from "@/config/periodos";
 import { TEXTOS_RELIEVE } from "@/config/relieve";
 import type { DatosPlato } from "@/lib/datos/relieve";
 import { formatearVariacion } from "@/lib/format";
@@ -57,9 +57,10 @@ export function Relieve({ seccion, datos, hoy, abierta, actualizado, respaldo }:
   const grupos = useMemo(() => agrupar(datos.piezas), [datos.piezas]);
   const elegido = grupos.find((g) => g.nombre === params.get("sector")) ?? null;
   const grupo = elegido?.nombre ?? null;
+  const indice = datos.indice?.variacion[PERIODOS.indexOf(periodo)] ?? null;
   const escena = useMemo(
-    () => armarEscena(datos.piezas, { seccion, periodo, modo, grupo, plano }),
-    [datos.piezas, seccion, periodo, modo, grupo, plano],
+    () => armarEscena(datos.piezas, { seccion, periodo, modo, grupo, plano, indice }),
+    [datos.piezas, seccion, periodo, modo, grupo, plano, indice],
   );
 
   const contenedor = useRef<HTMLDivElement>(null);

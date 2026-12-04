@@ -1,21 +1,20 @@
 import {
+  Box3,
   Color,
   DirectionalLight,
-  HemisphereLight,
-  LinearSRGBColorSpace,
-  Mesh,
-  MeshLambertMaterial,
+  Group,
   PCFShadowMap,
   PerspectiveCamera,
-  PlaneGeometry,
+  Plane,
   Raycaster,
   Scene,
-  ShadowMaterial,
   SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderer,
+  type Texture,
 } from "three";
+import type { Rectangulo } from "@/lib/calculos/heatmap";
 import { MERCADO_IDS, FUTUROS, type SeccionId } from "@/config/mercados";
 import {
   disponer,
@@ -24,7 +23,7 @@ import {
   type Celda,
   type Disposicion,
 } from "@/lib/relieve/disposicion";
-import { ALTURA_PLANA, alturaBloque, colorBloque, mezclar, type Rgb } from "@/lib/relieve/escala";
+import { ALTURA_PLANA, alturaBloque, colorBloque, type Rgb } from "@/lib/relieve/escala";
 import type { Escena, PiezaEscena } from "@/lib/relieve/escena";
 import {
   avanzarResorte,
@@ -36,10 +35,22 @@ import {
   type Cuarto,
 } from "@/lib/relieve/giro";
 import type { Medir, Torre } from "@/lib/relieve/rotulos";
+import {
+  esquinaVisible,
+  pellizcar,
+  SIN_ZOOM,
+  zoomAlGirar,
+  type Punto,
+  type Zoom,
+} from "@/lib/relieve/zoom";
 import { conectarGestos, type PlatoInteractivo } from "./gestos";
 import { Laminas } from "./laminas";
-import { crearPared, crearPrisma, crearTapa, descartar, type MallaBloque } from "./maqueta";
-import { crearMedidor, type Lamina, type Tema } from "./pintor";
+import { BASE_BLOQUE, Bloques, type EstadoBloque } from "./bloques";
+import { Campo } from "./campo";
+import { Cuerpo } from "./cuerpo";
+import { crearEstudio } from "./estudio";
+import { crearMedidor, type Lamina } from "./pintor";
+import { Revelado } from "./revelado";
 
 /** El lugar de la página donde va el plato. */
 export interface Anfitrion {
@@ -50,39 +61,30 @@ export interface Anfitrion {
   alElegir: (id: string) => void;
 }
 
-interface Bloque {
-  clave: string;
-  pieza: PiezaEscena;
-  malla: MallaBloque;
-  /** Centro definitivo en la escena. */
+interface Caja3 {
   x: number;
   z: number;
+  ancho: number;
+  fondo: number;
   altura: number;
-  /** Desde dónde viaja hasta su lugar, y hasta qué altura. */
-  viaje: {
-    x: number;
-    z: number;
-    escalaX: number;
-    escalaZ: number;
-    altura: number;
-    hasta: number;
-    inicio: number;
-    duracion: number;
-    listo: boolean;
-  };
+}
+
+interface Bloque extends EstadoBloque {
+  clave: string;
+  pieza: PiezaEscena;
+  /** De dónde viene y a dónde va. */
+  desde: Caja3;
+  hasta: Caja3;
+  colorFinal: Color;
+  inicio: number;
+  duracion: number;
+  listo: boolean;
   apretado: boolean;
   presion: number;
   senalado: boolean;
   realce: number;
   /** Momento en que lo recorre la ola que avisa que se puede tocar. */
   ola: number;
-  pared: Color;
-}
-
-interface Saliente {
-  malla: MallaBloque;
-  altura: number;
-  inicio: number;
 }
 
 /** Dónde está la cámara: a qué distancia, cuánto mira desde arriba y cuánto corre la imagen (px). */
@@ -103,6 +105,8 @@ interface Caja {
 /** Campo visual angosto, en grados: la maqueta se ve casi sin deformación de perspectiva. */
 const CAMPO_VISUAL = 24;
 const ANCHO_CELULAR = 760;
+/** Cuántas tomas se promedian cuando el plato se queda quieto. */
+const TOMAS = 48;
 const ORDEN_SECCIONES: readonly SeccionId[] = [...MERCADO_IDS, FUTUROS.id];
 
 /** Fracción del camino que recorre en `ms` algo que se acerca a su destino con constante `tau`. */
@@ -111,31 +115,6 @@ const frenado = (t: number) => 1 - Math.pow(1 - limitar(t, 0, 1), 4);
 
 const aColor = (rgb: Rgb) =>
   new Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, SRGBColorSpace);
-
-/** Lee un token de color del sitio (oklch, hex…) como RGB. */
-function leerToken(contenedor: HTMLElement, token: string): Rgb {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1;
-  const lapiz = canvas.getContext("2d", { willReadFrequently: true })!;
-  lapiz.fillStyle = getComputedStyle(contenedor).getPropertyValue(token);
-  lapiz.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = lapiz.getImageData(0, 0, 1, 1).data;
-  return [r, g, b];
-}
-
-function leerTema(contenedor: HTMLElement): Tema & { cantoRgb: Rgb } {
-  const superficie = leerToken(contenedor, "--surface-3");
-  const texto = leerToken(contenedor, "--text");
-  const css = (rgb: Rgb) => `rgb(${rgb.join(" ")})`;
-  const cantoRgb = mezclar(superficie, texto, 0.22);
-  return {
-    base: css(mezclar(superficie, texto, 0.03)),
-    canto: css(cantoRgb),
-    cantoRgb,
-    texto: css(texto),
-    sombra: document.documentElement.dataset.theme === "light" ? 0.2 : 0.42,
-  };
-}
 
 /**
  * El mapa de calor como una maqueta sobre un plato que gira. Recibe qué mostrar (`Escena`) y anima desde
@@ -148,12 +127,18 @@ export class MotorRelieve implements PlatoInteractivo {
   private readonly camara = new PerspectiveCamera(CAMPO_VISUAL, 1, 1, 400);
   /** Cámara de ensayo: calcula el encuadre sin mover la de verdad. */
   private readonly ensayo = new PerspectiveCamera(CAMPO_VISUAL, 1, 1, 400);
-  private readonly sol = new DirectionalLight(
-    new Color().setHex(0xfff1dc, LinearSRGBColorSpace),
-    0.78 * Math.PI,
-  );
-  private readonly suelo = new Mesh(new PlaneGeometry(200, 200), new ShadowMaterial());
+  private readonly sol = new DirectionalLight(0xfff4e4, 3.1);
+  /** Todo lo que gira. La cámara y las luces se quedan quietas, como en un estudio. */
+  private readonly mesa = new Group();
+  private readonly campo = new Campo();
   private readonly laminas: Laminas;
+  private readonly bloques3d: Bloques;
+  private readonly cuerpo: Cuerpo;
+  private readonly revelado: Revelado;
+  private tomas = 0;
+  private salas: { clara?: Texture; oscura?: Texture } = {};
+  /** Los bloques cambiaron y falta contarle a la tarjeta gráfica. */
+  private sucio = true;
   private readonly rayo = new Raycaster();
   private readonly movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -161,7 +146,6 @@ export class MotorRelieve implements PlatoInteractivo {
   private ancho = 1;
   private alto = 1;
   private zonaLibre: Caja | null = null;
-  private tema: ReturnType<typeof leerTema> | null = null;
   private familia = "sans-serif";
   private medir: Medir = (texto) => texto.length * 0.55;
 
@@ -173,14 +157,23 @@ export class MotorRelieve implements PlatoInteractivo {
   private disposicion: Disposicion = { celdas: [], sectores: [] };
   private torres: (Torre & { pieza: PiezaEscena })[] = [];
   private factorAltura = 1;
+  private canto = 0.07;
   private alturaMaxima = 1;
-  private base: MallaBloque | null = null;
+  private armado = false;
   private bloques: Bloque[] = [];
-  private salientes: Saliente[] = [];
+  private salientes: Bloque[] = [];
 
   private readonly giro = { angulo: 0, destino: 0, velocidad: 0, enMano: false };
   private vista: Vista = { distancia: 60, inclinacion: 0.2, dx: 0, dy: 0 };
   private cuarto: Cuarto = 0;
+  private zoom: Zoom = SIN_ZOOM;
+  /** Ángulo del plato cuando se acercó la vista, y si ya se está alejando. */
+  private anguloZoom = 0;
+  private soltandoZoom = false;
+  /** Se acercó con el plato aún girando: el zoom espera a que se detenga. */
+  private zoomEnGiro = false;
+  /** Con cuánto zoom se escribieron los textos. */
+  private nivelTextos = 1;
   /** Cuánto mide un píxel de pantalla en unidades del plato. */
   private px = 0.024;
 
@@ -197,43 +190,37 @@ export class MotorRelieve implements PlatoInteractivo {
     this.visible = entrada?.isIntersecting ?? true;
     this.despertar();
   });
-  private readonly alCambiarTema = new MutationObserver(() => this.aplicarTema());
+
+  private readonly alCambiarTema = new MutationObserver(() => this.vestir());
 
   /** Lanza un error si el navegador no puede dibujar en 3D. */
   constructor() {
     this.render = new WebGLRenderer({
       canvas: this.lienzo,
-      antialias: true,
       alpha: true,
       powerPreference: "high-performance",
     });
     this.render.shadowMap.enabled = true;
     this.render.shadowMap.type = PCFShadowMap;
-    this.laminas = new Laminas(
-      {
-        maximo: this.render.capabilities.maxTextureSize,
-        anisotropia: Math.min(8, this.render.capabilities.getMaxAnisotropy()),
-      },
-      (tapas, piso) => {
-        for (const b of this.bloques) b.malla.material[0].map = tapas;
-        if (this.base) this.base.material[0].map = piso;
-      },
-    );
+    this.revelado = new Revelado(this.render);
+    this.laminas = new Laminas({
+      maximo: this.render.capabilities.maxTextureSize,
+      anisotropia: Math.min(16, this.render.capabilities.getMaxAnisotropy()),
+    });
+    const uniformes = { ...this.campo.uniformes, ...this.laminas.uniformes };
+    this.bloques3d = new Bloques(uniformes);
+    this.cuerpo = new Cuerpo(uniformes);
+    this.mesa.add(this.bloques3d.malla, this.cuerpo.grupo);
+    this.escena3d.add(this.mesa, this.cuerpo.suelo);
 
-    const cielo = new Color().setHex(0xe4ecf4, LinearSRGBColorSpace);
-    const reflejo = new Color().setHex(0x30373f, LinearSRGBColorSpace);
-    this.escena3d.add(new HemisphereLight(cielo, reflejo, 0.74 * Math.PI));
-
+    this.iluminar();
+    this.escena3d.environmentIntensity = 1;
     this.sol.castShadow = true;
-    this.sol.shadow.radius = 2.5;
-    this.sol.shadow.bias = -0.0008;
-    this.sol.shadow.normalBias = 0.03;
+    this.sol.shadow.radius = 3;
+    this.sol.shadow.bias = -0.0006;
+    this.sol.shadow.normalBias = 0.02;
+    this.sol.shadow.mapSize.setScalar(2048);
     this.escena3d.add(this.sol);
-
-    this.suelo.rotation.x = -CUARTO;
-    this.suelo.position.y = -0.42;
-    this.suelo.receiveShadow = true;
-    this.escena3d.add(this.suelo);
 
     Object.assign(this.lienzo.style, {
       position: "absolute",
@@ -244,8 +231,33 @@ export class MotorRelieve implements PlatoInteractivo {
       cursor: "grab",
     });
     this.lienzo.setAttribute("aria-hidden", "true");
-    this.lienzo.addEventListener("webglcontextrestored", () => this.despertar());
+    // El teléfono puede soltar la memoria gráfica en segundo plano: los reflejos se calculan de nuevo.
+    this.lienzo.addEventListener("webglcontextrestored", () => {
+      this.iluminar();
+      this.sucio = true;
+      if (this.montado) this.armar();
+    });
     conectarGestos(this.lienzo, this);
+  }
+
+  private iluminar(): void {
+    for (const t of Object.values(this.salas)) t?.dispose();
+    this.salas = {};
+    this.escena3d.environment = this.sala(false);
+    this.vestir();
+  }
+
+  private sala(clara: boolean): Texture {
+    const cual = clara ? "clara" : "oscura";
+    return (this.salas[cual] ??= crearEstudio(this.render, clara));
+  }
+
+  /** El metal sigue al tema del sitio; los bloques conservan sus colores. */
+  private vestir(): void {
+    const claro = document.documentElement.dataset.theme === "light";
+    this.cuerpo.vestir(claro, this.sala(claro));
+    this.tomas = 0;
+    this.despertar();
   }
 
   // ---------------------------------------------------------------- Vida
@@ -260,8 +272,6 @@ export class MotorRelieve implements PlatoInteractivo {
     if (this.anfitrion !== anfitrion) return;
 
     this.medir = crearMedidor(this.familia);
-    this.tema = leerTema(anfitrion.contenedor);
-    this.suelo.material.opacity = this.tema.sombra;
     this.visible = true;
     this.alCambiarTamano.disconnect();
     for (const elemento of [anfitrion.contenedor, anfitrion.arriba, anfitrion.abajo]) {
@@ -270,6 +280,7 @@ export class MotorRelieve implements PlatoInteractivo {
     this.alCambiarVisibilidad.disconnect();
     this.alCambiarVisibilidad.observe(anfitrion.contenedor);
     this.alCambiarTema.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    this.vestir();
     this.montado = true;
     this.medirPantalla();
     if (this.pedida) this.aplicar(this.pedida);
@@ -292,8 +303,11 @@ export class MotorRelieve implements PlatoInteractivo {
   /** Libera la memoria de la tarjeta gráfica. Después de esto el motor no se puede usar. */
   liberar(): void {
     if (this.anfitrion) this.desmontar(this.anfitrion.contenedor);
-    for (const { malla } of [...this.bloques, ...this.salientes]) descartar(malla);
-    if (this.base) descartar(this.base);
+    for (const t of Object.values(this.salas)) t?.dispose();
+    this.bloques3d.liberar();
+    this.cuerpo.liberar();
+    this.campo.liberar();
+    this.revelado.liberar();
     this.laminas.liberar();
     this.render.dispose();
     this.lienzo.remove();
@@ -309,10 +323,17 @@ export class MotorRelieve implements PlatoInteractivo {
   private aplicar(escena: Escena): void {
     const previa = this.escena;
     this.escena = escena;
-    if (!previa || !this.base) {
+    if (!previa || !this.armado) {
       this.armar();
       this.entrar();
       return;
+    }
+    if (
+      previa.seccion !== escena.seccion ||
+      previa.grupo !== escena.grupo ||
+      previa.plano !== escena.plano
+    ) {
+      this.soltandoZoom = true;
     }
     if (previa.seccion !== escena.seccion) {
       // Cambiar de mercado da media vuelta, como un escenario giratorio.
@@ -343,8 +364,10 @@ export class MotorRelieve implements PlatoInteractivo {
 
   /** Da un paso de giro, para quien prefiere un botón o las flechas del teclado. */
   girar(direccion: 1 | -1): void {
+    this.zoomEnGiro = false;
     const { destino } = this.giro;
     this.giro.destino = paradaCercana(destino + direccion * 0.2, this.desvio, direccion);
+    this.revisarZoom();
     this.despertar();
   }
 
@@ -365,7 +388,7 @@ export class MotorRelieve implements PlatoInteractivo {
 
   private get inclinacion(): number {
     if (this.escena?.plano) return 0.015;
-    return this.celular ? 0.52 : 0.72;
+    return this.celular ? 0.56 : 0.74;
   }
 
   /** Cuánto se aparta el plato de quedar derecho: lo justo para ver una punta abajo. */
@@ -384,21 +407,23 @@ export class MotorRelieve implements PlatoInteractivo {
     if (!escena) return;
     const ahora = performance.now();
     const anteriores = new Map(this.bloques.map((b) => [b.clave, b]));
-    const texturaAnterior = this.laminas.texturas?.tapas ?? null;
 
     window.clearTimeout(this.reacomodo);
-    const zona = this.zona();
-    this.plato = medidasPlato(zona, this.inclinacion, this.celular);
+    this.plato = medidasPlato(this.zona(), this.inclinacion, this.celular);
     const { ancho, alto } = this.plato;
-    this.disposicion = disponer(escena.piezas, ancho, alto, escena.grupo);
-    this.factorAltura = escalaAltura(ancho, alto, this.disposicion.celdas.length);
+    this.disposicion = disponer(escena.piezas, ancho, alto, escena.grupo, this.celular);
+    this.factorAltura =
+      escalaAltura(ancho, alto, this.disposicion.celdas.length) * (escena.grupo ? 0.78 : 1.08);
     this.medirTorres();
     this.cuarto = cuartoDe(this.giro.destino);
     this.px = this.unidadesPorPixel(this.encuadre(this.cuarto * CUARTO + this.desvio).distancia);
 
-    const { liberarAnterior } = this.laminas.poner(this.lamina());
-    window.setTimeout(liberarAnterior, 800);
-    this.ponerBase();
+    const celdaMedia = Math.sqrt((ancho * alto) / Math.max(1, this.torres.length));
+    this.canto = limitar(celdaMedia * 0.07, 0.045, 0.11);
+    this.bloques3d.cantoRedondo = this.canto;
+    this.laminas.poner(this.lamina());
+    this.cuerpo.tallar(this.plato, this.cavidades());
+    this.armado = this.sucio = true;
 
     this.bloques = this.torres.map(({ celda, pieza }) => {
       const clave = `${escena.seccion}:${pieza.id}`;
@@ -406,23 +431,63 @@ export class MotorRelieve implements PlatoInteractivo {
       anteriores.delete(clave);
       return bloque;
     });
-    for (const { malla, altura } of anteriores.values()) {
-      // Se van con sus textos de antes, sin participar en el fundido de los nuevos.
-      malla.material[0].dispose();
-      malla.material[0] = crearTapa(texturaAnterior, {
-        siguiente: { value: null },
-        avance: { value: 0 },
-      });
-      this.salientes.push({ malla, altura, inicio: ahora });
+    for (const b of anteriores.values()) {
+      const desde = { x: b.x, z: b.z, ancho: b.ancho, fondo: b.fondo, altura: b.altura };
+      this.salientes.push(
+        Object.assign(b, {
+          desde,
+          hasta: { ...desde, altura: BASE_BLOQUE + 0.02 },
+          inicio: ahora,
+          duracion: 420,
+          listo: false,
+          tinta: 0,
+        }),
+      );
     }
 
-    const radio = Math.hypot(ancho, alto) / 2 + 1.5;
+    const radio = Math.hypot(ancho, alto) / 2 + 1.2;
     const foco = this.sol.shadow.camera;
     Object.assign(foco, { left: -radio, right: radio, top: radio, bottom: -radio });
     Object.assign(foco, { near: 1, far: 60 });
     foco.updateProjectionMatrix();
+    this.pintarAnillo();
     this.avisarQueSeTocan(1150);
     this.despertar();
+  }
+
+  /** El anillo de luz dice de un vistazo si lo que se ve subió o bajó. */
+  private pintarAnillo(): void {
+    const animo = this.escena?.animo ?? 0;
+    // Casi sin cambio, o sin dato, la luz es blanca: no anuncia nada.
+    const fuerza = limitar(Math.abs(animo) * 12, 0, 1);
+    const tono = aColor(colorBloque(Math.sign(animo) * 0.9)).multiplyScalar(2.2);
+    this.cuerpo.colorAnillo.setRGB(0.5, 0.54, 0.6).lerp(tono, fuerza * fuerza);
+  }
+
+  /** Una cavidad por sector, apenas más grande que sus bloques. */
+  private cavidades(): Rectangulo[] {
+    const { ancho, alto } = this.plato;
+    const { sectores, celdas } = this.disposicion;
+    const aire = 0.045;
+    const rectangulos =
+      sectores.length > 0
+        ? sectores.map((s) => ({ x: s.x, y: s.y, ancho: s.ancho, alto: s.alto - s.franja }))
+        : [
+            {
+              x: Math.min(...celdas.map((c) => c.x)),
+              y: Math.min(...celdas.map((c) => c.y)),
+              ancho:
+                Math.max(...celdas.map((c) => c.x + c.ancho)) - Math.min(...celdas.map((c) => c.x)),
+              alto:
+                Math.max(...celdas.map((c) => c.y + c.alto)) - Math.min(...celdas.map((c) => c.y)),
+            },
+          ];
+    return rectangulos.map((r) => ({
+      x: Math.max(0.12, r.x - aire),
+      y: Math.max(0.12, r.y - aire),
+      ancho: Math.min(ancho - 0.24, r.ancho + 2 * aire),
+      alto: Math.min(alto - 0.24, r.alto + 2 * aire),
+    }));
   }
 
   /** Mismos bloques con otros valores: se funden los colores y se mueven las alturas. */
@@ -432,19 +497,14 @@ export class MotorRelieve implements PlatoInteractivo {
     for (const b of this.bloques) b.pieza = piezas.get(b.pieza.id) ?? b.pieza;
     this.medirTorres();
     for (const b of this.bloques) {
-      Object.assign(b.viaje, {
-        x: b.x,
-        z: b.z,
-        escalaX: 1,
-        escalaZ: 1,
-        altura: b.altura,
-        hasta: this.alturaDe(b.pieza),
-        inicio: ahora + (b.x + this.plato.ancho / 2) * 22,
-        duracion: 800,
-        listo: false,
-      });
-      b.pared = this.colorPared(b.pieza);
+      b.desde = { x: b.x, z: b.z, ancho: b.ancho, fondo: b.fondo, altura: b.altura };
+      b.hasta = { ...b.hasta, altura: this.alturaDe(b.pieza) };
+      b.colorFinal = aColor(colorBloque(b.pieza.proporcion));
+      b.inicio = ahora + (b.x + this.plato.ancho / 2) * 22;
+      b.duracion = 800;
+      b.listo = false;
     }
+    this.pintarAnillo();
     this.repintar(420);
   }
 
@@ -457,10 +517,6 @@ export class MotorRelieve implements PlatoInteractivo {
     this.alturaMaxima = Math.max(...this.torres.map((t) => t.altura), ALTURA_PLANA);
   }
 
-  private colorPared(pieza: PiezaEscena): Color {
-    return aColor(colorBloque(pieza.proporcion)).multiplyScalar(0.95);
-  }
-
   private levantar(
     clave: string,
     celda: Celda,
@@ -469,85 +525,52 @@ export class MotorRelieve implements PlatoInteractivo {
     ahora: number,
   ): Bloque {
     const { ancho, alto } = this.plato;
-    const holgura = Math.min(0.035, celda.ancho * 0.08);
-    const prisma = crearPrisma(celda, alto, { holgura, radio: 0.08, altura: 1 });
-    const tapa = crearTapa(this.laminas.texturas!.tapas, this.laminas.tapas);
-    const malla: MallaBloque = new Mesh(prisma, [tapa, crearPared()]);
-    malla.castShadow = malla.receiveShadow = true;
-    this.escena3d.add(malla);
-
-    const x = celda.x + celda.ancho / 2 - ancho / 2;
-    const z = celda.y + celda.alto / 2 - alto / 2;
-    const pared = this.colorPared(pieza);
-    const hasta = this.alturaDe(pieza);
-    const desde = anterior?.malla;
+    const aire = Math.min(0.03, celda.ancho * 0.07, celda.alto * 0.07);
+    const hasta: Caja3 = {
+      x: celda.x + celda.ancho / 2 - ancho / 2,
+      z: celda.y + celda.alto / 2 - alto / 2,
+      ancho: celda.ancho - 2 * aire,
+      fondo: celda.alto - 2 * aire,
+      altura: this.alturaDe(pieza),
+    };
+    const color = aColor(colorBloque(pieza.proporcion));
+    const desde: Caja3 = anterior
+      ? {
+          x: anterior.x,
+          z: anterior.z,
+          ancho: anterior.ancho,
+          fondo: anterior.fondo,
+          altura: anterior.altura,
+        }
+      : { ...hasta, altura: BASE_BLOQUE + 0.02 };
     // Los nuevos salen del centro hacia afuera; los que ya estaban, todos a la vez.
-    const demora = desde || this.movimientoReducido.matches ? 0 : 130 + Math.hypot(x, z) * 38;
-    const viaje = {
-      x: desde?.position.x ?? x,
-      z: desde?.position.z ?? z,
-      escalaX: anterior ? (anterior.malla.userData.ancho * desde!.scale.x) / celda.ancho : 0.92,
-      escalaZ: anterior ? (anterior.malla.userData.alto * desde!.scale.z) / celda.alto : 0.92,
-      altura: anterior?.altura ?? 0.03,
+    const demora =
+      anterior || this.movimientoReducido.matches ? 0 : 130 + Math.hypot(hasta.x, hasta.z) * 38;
+    return {
+      ...desde,
+      clave,
+      pieza,
+      desde,
       hasta,
+      color: anterior?.color ?? color.clone(),
+      colorFinal: color,
+      recorte: {
+        x: (celda.x + aire) / ancho,
+        y: (celda.y + aire) / alto,
+        ancho: hasta.ancho / ancho,
+        alto: hasta.fondo / alto,
+      },
+      tinta: anterior ? 1 : 0,
+      brillo: 0,
       inicio: ahora + demora,
       duracion: 860,
       listo: false,
-    };
-    malla.userData = { ancho: celda.ancho, alto: celda.alto, id: pieza.id };
-    malla.material[1].color.copy(desde ? desde.material[1].color : pared);
-    if (desde) descartar(desde);
-
-    const bloque: Bloque = {
-      clave,
-      pieza,
-      malla,
-      x,
-      z,
-      altura: viaje.altura,
-      viaje,
       apretado: false,
       presion: 0,
       senalado: false,
       realce: 0,
       ola: 0,
-      pared,
     };
-    this.ubicarBloque(bloque, 0);
-    return bloque;
-  }
-
-  private ubicarBloque({ malla, x, z, viaje }: Bloque, avance: number): void {
-    malla.position.x = viaje.x + (x - viaje.x) * avance;
-    malla.position.z = viaje.z + (z - viaje.z) * avance;
-    malla.scale.x = viaje.escalaX + (1 - viaje.escalaX) * avance;
-    malla.scale.z = viaje.escalaZ + (1 - viaje.escalaZ) * avance;
-  }
-
-  private ponerBase(): void {
-    if (this.base) descartar(this.base);
-    const { ancho, alto } = this.plato;
-    const prisma = crearPrisma({ x: 0, y: 0, ancho, alto }, alto, {
-      holgura: 0,
-      radio: 0.5,
-      altura: 0.36,
-    });
-    const canto = new MeshLambertMaterial({ color: aColor(this.tema!.cantoRgb) });
-    this.base = new Mesh(prisma, [
-      crearTapa(this.laminas.texturas!.piso, this.laminas.piso),
-      canto,
-    ]);
-    this.base.position.y = -0.37;
-    this.base.castShadow = this.base.receiveShadow = true;
-    this.escena3d.add(this.base);
-  }
-
-  private aplicarTema(): void {
-    if (!this.anfitrion) return;
-    this.tema = leerTema(this.anfitrion.contenedor);
-    this.suelo.material.opacity = this.tema.sombra;
-    this.base?.material[1].color.copy(aColor(this.tema.cantoRgb));
-    this.repintar(200);
   }
 
   // ---------------------------------------------------------------- Textos
@@ -559,15 +582,16 @@ export class MotorRelieve implements PlatoInteractivo {
       torres: this.torres,
       mirada: { cuarto: this.cuarto, tangente: Math.tan(this.inclinacion), px: this.px },
       celular: this.celular,
+      lectura: this.px / this.nivelTextos,
+      canto: this.canto,
       verPieza: this.escena?.grupo ? this.escena.verPieza : null,
-      tema: this.tema!,
       familia: this.familia,
       medir: this.medir,
     };
   }
 
   private repintar(duracion: number): void {
-    if (!this.base) return;
+    if (!this.armado) return;
     const ms = this.movimientoReducido.matches ? 1 : duracion;
     this.laminas.fundir(this.lamina(), performance.now(), ms);
     this.despertar();
@@ -607,6 +631,9 @@ export class MotorRelieve implements PlatoInteractivo {
       ancho: Math.max(120, this.ancho - 2 * margen),
       alto: Math.max(120, fin - y),
     };
+    // El disco se pierde detrás de los controles, sin un borde que lo corte.
+    const [inicio, termino] = [Math.round(y), Math.round(fin)];
+    this.lienzo.style.maskImage = `linear-gradient(transparent ${inicio - 50}px, #000 ${inicio + 8}px, #000 ${termino - 26}px, transparent ${termino + 22}px)`;
     return this.zonaLibre;
   }
 
@@ -629,7 +656,7 @@ export class MotorRelieve implements PlatoInteractivo {
     const ys: number[] = [];
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        for (const y of [-0.3, this.alturaMaxima * 0.8]) {
+        for (const y of [-0.5, this.alturaMaxima * 0.8]) {
           punto.set((sx * this.plato.ancho) / 2, y, (sz * this.plato.alto) / 2);
           punto.project(this.ensayo);
           xs.push(((punto.x + 1) / 2) * this.ancho);
@@ -673,27 +700,23 @@ export class MotorRelieve implements PlatoInteractivo {
         camara.aspect = ancho / alto;
         camara.updateProjectionMatrix();
       }
-      const mapa = this.celular ? 1024 : 2048;
-      if (this.sol.shadow.mapSize.x !== mapa) {
-        this.sol.shadow.mapSize.setScalar(mapa);
-        this.sol.shadow.map?.dispose();
-        this.sol.shadow.map = null;
-      }
     }
     const zona = this.zona();
     const cambio =
       !antes || Math.abs(zona.ancho - antes.ancho) > 2 || Math.abs(zona.alto - antes.alto) > 40;
-    if (this.base && cambio) {
+    if (this.armado && cambio) {
       window.clearTimeout(this.reacomodo);
       this.reacomodo = window.setTimeout(() => this.armar(), 160);
     }
-    if (this.base) this.dibujar();
+    if (this.armado) this.dibujar();
     this.despertar();
   }
 
   private aplicarNitidez(): void {
     this.render.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.nitidez));
     this.render.setSize(this.ancho, this.alto, false);
+    this.revelado.medir(this.lienzo.width, this.lienzo.height);
+    this.tomas = 0;
   }
 
   /** Si el equipo no alcanza a dibujar fluido, baja la nitidez antes que la velocidad. Si no ayuda, la devuelve. */
@@ -729,18 +752,17 @@ export class MotorRelieve implements PlatoInteractivo {
 
   private readonly cuadro = (ahora: number): void => {
     this.pedido = 0;
-    if (!this.base || !this.montado) return;
+    if (!this.armado || !this.montado) return;
     // Tras una pausa, el primer cuadro no cuenta el tiempo que el plato estuvo quieto.
     const ms = this.cuadroAnterior ? Math.min(400, ahora - this.cuadroAnterior) : 16;
     this.cuadroAnterior = ahora;
     const sigue = this.avanzar(ahora, ms);
+    this.tomas = sigue || !this.revelado.promedia ? 0 : this.tomas + 1;
     this.dibujar();
-    if (sigue) {
-      this.vigilarFluidez(ms);
-      this.despertar();
-    } else {
-      this.cuadroAnterior = 0;
-    }
+    if (sigue) this.vigilarFluidez(ms);
+    else this.cuadroAnterior = 0;
+    // Quieto, sigue sacando tomas hasta que la foto queda limpia.
+    if (sigue || (this.tomas < TOMAS && this.revelado.promedia)) this.despertar();
   };
 
   /** Avanza todo un cuadro. Devuelve `true` mientras algo se siga moviendo. */
@@ -749,12 +771,25 @@ export class MotorRelieve implements PlatoInteractivo {
     this.orientar();
     const movimientos = [
       girando,
+      this.avanzarZoom(ms, girando),
       this.avanzarCamara(ms, girando),
       this.laminas.avanzar(ahora),
-      ...this.bloques.map((b) => this.avanzarBloque(b, ahora, ms)),
     ];
-    this.salientes = this.salientes.filter((s) => this.hundir(s, ahora));
-    return movimientos.includes(true) || this.salientes.length > 0;
+    let moviendo = false;
+    for (const b of [...this.bloques, ...this.salientes]) {
+      moviendo = this.avanzarBloque(b, ahora, ms) || moviendo;
+    }
+    this.salientes = this.salientes.filter((b) => !b.listo);
+    if (moviendo || this.sucio) {
+      this.sucio = moviendo;
+      const todos = [...this.bloques, ...this.salientes];
+      this.bloques3d.poner(todos);
+      this.campo.actualizar(
+        this.plato,
+        todos.map((b) => ({ ...b, r: b.color.r, g: b.color.g, b: b.color.b })),
+      );
+    }
+    return movimientos.includes(true) || moviendo;
   }
 
   private avanzarGiro(ms: number): boolean {
@@ -769,6 +804,53 @@ export class MotorRelieve implements PlatoInteractivo {
     else if (this.movimientoReducido.matches) Object.assign(g, { angulo: g.destino, velocidad: 0 });
     else Object.assign(g, avanzarResorte(g, g.destino, ms / 1000));
     return true;
+  }
+
+  /** Zoom que se ve ahora: girar lo va soltando. */
+  private get zoomVisible(): Zoom {
+    const escala = zoomAlGirar(this.zoom.escala, this.giro.angulo - this.anguloZoom);
+    return { ...this.zoom, escala };
+  }
+
+  private avanzarZoom(ms: number, girando: boolean): boolean {
+    if (this.zoomEnGiro) {
+      this.anguloZoom = this.giro.angulo;
+      this.zoomEnGiro = girando;
+    }
+    if (!this.soltandoZoom) return false;
+    this.zoom.escala += (1 - this.zoom.escala) * acercar(ms, 190);
+    if (this.zoom.escala > 1.003 && !this.movimientoReducido.matches) return true;
+    this.zoom = SIN_ZOOM;
+    this.soltandoZoom = false;
+    this.reescribir();
+    return true;
+  }
+
+  /** De cerca se leen textos más chicos: vuelve a escribirlos para la distancia de ahora. */
+  private reescribir(): void {
+    const { escala } = this.zoom;
+    const nivel = escala > 2.1 ? 2.4 : escala > 1.3 ? 1.6 : 1;
+    if (nivel === this.nivelTextos) return;
+    this.nivelTextos = nivel;
+    this.repintar(220);
+  }
+
+  /** Girar a otra parada suelta el zoom; si el plato vuelve a donde estaba, el zoom también. */
+  private revisarZoom(): void {
+    if (Math.abs(this.giro.destino - this.anguloZoom) > 0.02) this.soltandoZoom = true;
+  }
+
+  private enfocar(camara: PerspectiveCamera, corrido: Punto = { x: 0, y: 0 }): void {
+    const zoom = this.zoomVisible;
+    const esquina = esquinaVisible(zoom);
+    camara.setViewOffset(
+      this.ancho,
+      this.alto,
+      this.vista.dx + esquina.x + corrido.x / zoom.escala,
+      this.vista.dy + esquina.y + corrido.y / zoom.escala,
+      this.ancho / zoom.escala,
+      this.alto / zoom.escala,
+    );
   }
 
   private avanzarCamara(ms: number, girando: boolean): boolean {
@@ -786,16 +868,17 @@ export class MotorRelieve implements PlatoInteractivo {
   }
 
   private avanzarBloque(b: Bloque, ahora: number, ms: number): boolean {
-    const { viaje, malla } = b;
-    const [tapa, pared] = malla.material;
     let sigue = false;
-
-    if (!viaje.listo) {
-      const t = this.movimientoReducido.matches ? 1 : (ahora - viaje.inicio) / viaje.duracion;
+    let altura = b.hasta.altura;
+    if (!b.listo) {
+      const t = this.movimientoReducido.matches ? 1 : (ahora - b.inicio) / b.duracion;
       const avance = frenado(t);
-      this.ubicarBloque(b, avance);
-      b.altura = viaje.altura + (viaje.hasta - viaje.altura) * avance;
-      viaje.listo = t >= 1;
+      for (const eje of ["x", "z", "ancho", "fondo"] as const) {
+        b[eje] = b.desde[eje] + (b.hasta[eje] - b.desde[eje]) * avance;
+      }
+      altura = b.desde.altura + (b.hasta.altura - b.desde.altura) * avance;
+      if (b.hasta.altura > 0) b.tinta = Math.max(b.tinta, limitar(t * 2.5 - 0.6, 0, 1));
+      b.listo = t >= 1;
       sigue = true;
     }
 
@@ -816,41 +899,38 @@ export class MotorRelieve implements PlatoInteractivo {
       sigue = true;
     }
     const diferencia =
-      Math.abs(pared.color.r - b.pared.r) +
-      Math.abs(pared.color.g - b.pared.g) +
-      Math.abs(pared.color.b - b.pared.b);
-    if (diferencia > 0.004) {
-      pared.color.lerp(b.pared, acercar(ms, 160));
+      Math.abs(b.color.r - b.colorFinal.r) +
+      Math.abs(b.color.g - b.colorFinal.g) +
+      Math.abs(b.color.b - b.colorFinal.b);
+    if (diferencia > 0.003) {
+      b.color.lerp(b.colorFinal, acercar(ms, 160));
       sigue = true;
     }
-
-    malla.position.y = b.realce * 0.13;
-    malla.scale.y = Math.max(0.03, b.altura - b.presion * Math.min(0.3, b.altura * 0.55));
-    tapa.color.setScalar(1 + b.presion * 0.28 + b.realce * 0.3);
+    b.altura = altura + b.realce * 0.1 - b.presion * Math.min(0.26, Math.max(0, altura) * 0.5);
+    b.brillo = b.presion * 0.45 + b.realce * 0.5;
     return sigue;
-  }
-
-  private hundir({ malla, altura, inicio }: Saliente, ahora: number): boolean {
-    const avance = this.movimientoReducido.matches ? 1 : frenado((ahora - inicio) / 420);
-    if (avance >= 0.995) {
-      descartar(malla);
-      return false;
-    }
-    malla.position.y = -0.5 * avance;
-    malla.scale.y = Math.max(0.02, altura * (1 - avance));
-    return true;
   }
 
   private dibujar(): void {
     const { angulo } = this.giro;
-    this.ubicarCamara(this.camara, this.vista, angulo);
-    const { dx, dy } = this.vista;
-    this.camara.setViewOffset(this.ancho, this.alto, dx, dy, this.ancho, this.alto);
-    // La luz se queda con quien mira: así se siente que gira el plato y no la cámara.
-    const seno = Math.sin(angulo);
-    const coseno = Math.cos(angulo);
-    this.sol.position.set(-9 * coseno + 4 * seno, 22, 9 * seno + 4 * coseno);
-    this.render.render(this.escena3d, this.camara);
+    this.mesa.rotation.y = -angulo;
+    this.ubicarCamara(this.camara, this.vista, 0);
+    // Cada toma mueve una pizca el encuadre y la luz (serie R2: reparte parejo).
+    const i = this.tomas;
+    const corrido = (k: number) => (i > 1 ? ((i * k) % 1) - 0.5 : 0);
+    this.enfocar(this.camara, {
+      x: corrido(0.7548776662) * this.paso,
+      y: corrido(0.5698402909) * this.paso,
+    });
+    const giro = corrido(0.8191725134) * 2 * Math.PI;
+    const radio = i > 1 ? Math.sqrt((i * 0.6710436067) % 1) * 2.6 : 0;
+    this.sol.position.set(-10.5 + Math.cos(giro) * radio, 19, -5.5 + Math.sin(giro) * radio);
+    this.revelado.cuadro(this.escena3d, this.camara, this.tomas);
+  }
+
+  /** Un píxel del lienzo, en px de la página. */
+  private get paso(): number {
+    return this.ancho / Math.max(1, this.lienzo.width);
   }
 
   /** Una ola corta recorre los bloques: avisa que se pueden apretar. */
@@ -865,16 +945,28 @@ export class MotorRelieve implements PlatoInteractivo {
 
   bloqueEn(x: number, y: number): string | null {
     const punto = new Vector2((x / this.ancho) * 2 - 1, 1 - (y / this.alto) * 2);
-    this.rayo.setFromCamera(punto, this.camara);
-    const tocado = this.rayo.intersectObjects(
-      this.bloques.map((b) => b.malla),
-      false,
-    )[0];
-    if (tocado) return tocado.object.userData.id as string;
+    // En coordenadas del plato es la cámara la que da la vuelta.
+    this.ubicarCamara(this.ensayo, this.vista, this.giro.angulo);
+    this.enfocar(this.ensayo);
+    this.rayo.setFromCamera(punto, this.ensayo);
+    this.ensayo.clearViewOffset();
+    const { ray } = this.rayo;
+    let cerca = Infinity;
+    let tocado: Bloque | null = null;
+    const choque = new Vector3();
+    const caja = new Box3();
+    for (const b of this.bloques) {
+      caja.min.set(b.x - b.ancho / 2, 0, b.z - b.fondo / 2);
+      caja.max.set(b.x + b.ancho / 2, b.altura, b.z + b.fondo / 2);
+      if (!ray.intersectBox(caja, choque)) continue;
+      const distancia = choque.distanceTo(ray.origin);
+      if (distancia < cerca) [cerca, tocado] = [distancia, b];
+    }
+    if (tocado) return tocado.pieza.id;
 
-    // Tocar el nombre de un sector, en el piso, vale como tocar el sector.
-    const piso = this.base && this.rayo.intersectObject(this.base, false)[0];
-    if (!piso) return null;
+    // Tocar el nombre de un sector, en el cuerpo, vale como tocar el sector.
+    const piso = { point: ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), choque) };
+    if (!piso.point) return null;
     const px = piso.point.x + this.plato.ancho / 2;
     const py = piso.point.z + this.plato.alto / 2;
     const sector = this.disposicion.sectores.find(
@@ -908,6 +1000,26 @@ export class MotorRelieve implements PlatoInteractivo {
     this.anfitrion?.alElegir(id);
   }
 
+  acercar(factor: number, antes: Punto, ahora: Punto): void {
+    if (this.zoom.escala === 1 && factor <= 1) return;
+    if (this.soltandoZoom || this.zoom.escala === 1) {
+      // Parte de lo que se ve ahora, aunque el plato todavía esté girando.
+      this.zoom = this.zoomVisible;
+      this.anguloZoom = this.giro.angulo;
+      this.zoomEnGiro = true;
+      this.soltandoZoom = false;
+    }
+    this.zoom = pellizcar(this.zoom, { factor, antes, ahora }, this.zona());
+    this.tomas = 0;
+    this.despertar();
+  }
+
+  fijarZoom(): void {
+    if (this.zoom.escala < 1.04) this.soltandoZoom = true;
+    this.reescribir();
+    this.despertar();
+  }
+
   /** Radianes por píxel: el borde del plato sigue al dedo. */
   private get radianesPorPixel(): number {
     return (1.25 * this.px) / (Math.min(this.plato.ancho, this.plato.alto) / 2);
@@ -915,6 +1027,7 @@ export class MotorRelieve implements PlatoInteractivo {
 
   arrastrar(dx: number): void {
     if (!this.giro.enMano) {
+      this.zoomEnGiro = false;
       this.giro.enMano = true;
       this.giro.destino = this.giro.angulo;
     }
@@ -927,14 +1040,17 @@ export class MotorRelieve implements PlatoInteractivo {
     g.enMano = false;
     g.velocidad = -velocidad * this.radianesPorPixel;
     g.destino = paradaAlSoltar(g.angulo, g.velocidad, this.desvio);
+    this.revisarZoom();
     this.despertar();
   }
 
   rodar(giro: number): void {
+    this.zoomEnGiro = false;
     this.giro.destino += giro;
     window.clearTimeout(this.finDeRueda);
     this.finDeRueda = window.setTimeout(() => {
       this.giro.destino = paradaCercana(this.giro.destino, this.desvio, Math.sign(giro));
+      this.revisarZoom();
       this.despertar();
     }, 150);
     this.despertar();

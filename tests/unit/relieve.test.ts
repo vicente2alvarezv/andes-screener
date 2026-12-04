@@ -15,6 +15,7 @@ import {
   usarRueda,
 } from "@/lib/relieve/giro";
 import { ajustarRotulo } from "@/lib/relieve/rotulos";
+import { esquinaVisible, pellizcar, SIN_ZOOM, ZOOM_MAXIMO, zoomAlGirar } from "@/lib/relieve/zoom";
 import { serie } from "./helpers/series";
 
 const DESVIO = 0.2;
@@ -59,7 +60,7 @@ describe("giro del plato", () => {
 });
 
 describe("rueda del mouse", () => {
-  const abajo = { deltaX: 0, deltaY: 100, pellizco: false, paginaArriba: true };
+  const abajo = { deltaX: 0, deltaY: 100, paginaArriba: true };
 
   it("gira el plato, pero termina soltando la página", () => {
     let gastado = 0;
@@ -76,6 +77,33 @@ describe("rueda del mouse", () => {
   it("con la página ya desplazada no gira; de lado, siempre", () => {
     expect(usarRueda({ ...abajo, paginaArriba: false }, 0).giro).toBe(0);
     expect(usarRueda({ ...abajo, deltaX: 200, paginaArriba: false }, 0).giro).toBeGreaterThan(0);
+  });
+});
+
+describe("zoom con dos dedos", () => {
+  const zona = { x: 0, y: 0, ancho: 390, alto: 600 };
+  const p = { x: 120, y: 300 };
+
+  it("acerca hasta un tope y nunca aleja más que el plato completo", () => {
+    expect(pellizcar(SIN_ZOOM, { factor: 0.5, antes: p, ahora: p }, zona).escala).toBe(1);
+    expect(pellizcar(SIN_ZOOM, { factor: 9, antes: p, ahora: p }, zona).escala).toBe(ZOOM_MAXIMO);
+  });
+
+  it("lo que estaba entre los dedos sigue entre los dedos", () => {
+    const antes = pellizcar(SIN_ZOOM, { factor: 2, antes: p, ahora: p }, zona);
+    const ahora = { x: 150, y: 280 };
+    const despues = pellizcar(antes, { factor: 1.3, antes: p, ahora }, zona);
+    const bajo = (z: typeof antes, q: typeof p) => esquinaVisible(z).x + q.x / z.escala;
+    expect(bajo(antes, p)).toBeCloseTo(p.x);
+    expect(bajo(despues, ahora)).toBeCloseTo(p.x);
+  });
+
+  it("girar lo suelta de a poco, igual hacia los dos lados", () => {
+    const pasos = [0, 0.2, 0.5, 0.8, 1].map((giro) => zoomAlGirar(3, giro));
+    expect(pasos[0]).toBe(3);
+    expect(pasos.at(-1)).toBe(1);
+    expect([...pasos].sort((a, b) => b - a)).toEqual(pasos);
+    expect(zoomAlGirar(3, -0.5)).toBe(zoomAlGirar(3, 0.5));
   });
 });
 

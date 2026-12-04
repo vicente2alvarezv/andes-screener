@@ -67,25 +67,21 @@ const GIRO_MAXIMO_RUEDA = Math.PI * 1.25;
 export interface EventoRueda {
   deltaX: number;
   deltaY: number;
-  /** Pellizco en el panel táctil (el gesto de acercar). */
-  pellizco: boolean;
   /** La página está arriba del todo, con el plato a la vista. */
   paginaArriba: boolean;
 }
 
 /**
  * Decide si la rueda gira el plato o mueve la página. Gira con la página arriba del todo, hasta
- * completar un tramo; después la página sigue su curso. De lado o pellizcando, siempre gira.
+ * completar un tramo; después la página sigue su curso. De lado, siempre gira.
  *
  * `gastado` es lo que ya giró hacia abajo; se devuelve actualizado.
  */
 export function usarRueda(evento: EventoRueda, gastado: number): { giro: number; gastado: number } {
-  const { deltaX, deltaY, pellizco, paginaArriba } = evento;
+  const { deltaX, deltaY, paginaArriba } = evento;
   const deLado = Math.abs(deltaX) > Math.abs(deltaY);
-  // Un pellizco llega como muchos movimientos muy chicos.
-  const avance = deLado ? deltaX : pellizco ? deltaY * 4 : deltaY;
-  const giro = limitar(avance, -120, 120) * GIRO_POR_PIXEL;
-  if (deLado || pellizco) return { giro, gastado };
+  const giro = limitar(deLado ? deltaX : deltaY, -120, 120) * GIRO_POR_PIXEL;
+  if (deLado) return { giro, gastado };
   if (!paginaArriba) return { giro: 0, gastado: 0 };
   if (deltaY <= 0) return { giro, gastado: 0 };
   if (gastado >= GIRO_MAXIMO_RUEDA) return { giro: 0, gastado };

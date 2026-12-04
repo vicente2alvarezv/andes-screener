@@ -284,6 +284,11 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - El servidor entrega los seis periodos juntos: cambiar de periodo no espera a la red.
 - El cambio de un sector es el promedio de sus empresas según capitalización. Todo lo que el plato
   ofrece también está como enlaces, para teclado y lectores de pantalla.
+- Luz de estudio: reflejos de una sala con lámparas, sombras de contacto y color que rebota entre
+  bloques. Quieto, el plato promedia 48 tomas para quedar nítido; al girar dibuja una sola y, si el
+  equipo es lento, baja la resolución. El metal sigue al tema; verde y rojo no cambian.
+- Zoom con dos dedos solo hacia adentro (hasta 4 veces). Girar lo suelta a medida que el plato avanza,
+  para no tener que elegir entre acercarse y girar. El zoom del navegador sigue libre fuera del plato.
 
 ### D37 · Tecnológicas en Futuros con el precio de la propia acción (2026-12-04)
 

@@ -1,5 +1,4 @@
-import { CanvasTexture, SRGBColorSpace, type Texture } from "three";
-import type { Fundido } from "./maqueta";
+import { CanvasTexture, RGFormat, type IUniform } from "three";
 import { pintarPiso, pintarTapas, type Lamina } from "./pintor";
 
 interface Hoja {
@@ -9,8 +8,9 @@ interface Hoja {
 }
 
 const lienzo = () => {
+  // Guarda cobertura de tinta, no colores: rojo es tinta blanca y verde, tinta oscura.
   const textura = new CanvasTexture(document.createElement("canvas"));
-  textura.colorSpace = SRGBColorSpace;
+  textura.format = RGFormat;
   return textura;
 };
 
@@ -19,40 +19,40 @@ const lienzo = () => {
  * desde otro lado, una hoja se funde en la siguiente: nada salta.
  */
 export class Laminas {
-  readonly tapas: Fundido = { siguiente: { value: null }, avance: { value: 0 } };
-  readonly piso: Fundido = { siguiente: { value: null }, avance: this.tapas.avance };
+  readonly uniformes: Record<string, IUniform> = {
+    tapas: { value: null },
+    tapasSiguiente: { value: null },
+    piso: { value: null },
+    pisoSiguiente: { value: null },
+    avance: { value: 0 },
+  };
   private readonly hojas: Hoja[] = [];
   private actual: Hoja | null = null;
   private entrante: { hoja: Hoja; inicio: number; duracion: number } | null = null;
 
-  constructor(
-    private readonly limites: { maximo: number; anisotropia: number },
-    /** Avisa que los bloques deben usar la hoja nueva. */
-    private readonly alCambiar: (tapas: Texture, piso: Texture) => void,
-  ) {}
+  constructor(private readonly limites: { maximo: number; anisotropia: number }) {}
 
-  get texturas(): { tapas: Texture; piso: Texture } | null {
-    return this.actual;
+  /** Pinta una hoja y la deja puesta de inmediato. */
+  poner(lamina: Lamina): void {
+    this.terminar();
+    if (this.actual) this.actual.enUso = false;
+    this.actual = this.pintar(lamina);
+    this.usar(this.actual);
   }
 
-  /** Pinta una hoja y la deja puesta de inmediato. Devuelve la anterior, que aún usan los que salen. */
-  poner(lamina: Lamina): { liberarAnterior: () => void } {
-    this.terminar();
-    const anterior = this.actual;
-    this.actual = this.pintar(lamina);
-    return {
-      liberarAnterior: () => {
-        if (anterior) anterior.enUso = false;
-      },
-    };
+  private usar({ tapas, piso }: Hoja): void {
+    const u = this.uniformes;
+    u.tapas!.value = u.tapasSiguiente!.value = tapas;
+    u.piso!.value = u.pisoSiguiente!.value = piso;
+    u.avance!.value = 0;
   }
 
   /** Pinta una hoja y funde la actual en ella. */
   fundir(lamina: Lamina, ahora: number, duracion: number): void {
     this.terminar();
     const hoja = this.pintar(lamina);
-    this.tapas.siguiente.value = hoja.tapas;
-    this.piso.siguiente.value = hoja.piso;
+    this.uniformes.tapasSiguiente!.value = hoja.tapas;
+    this.uniformes.pisoSiguiente!.value = hoja.piso;
     this.entrante = { hoja, inicio: ahora, duracion };
   }
 
@@ -60,7 +60,7 @@ export class Laminas {
   avanzar(ahora: number): boolean {
     if (!this.entrante) return false;
     const avance = (ahora - this.entrante.inicio) / this.entrante.duracion;
-    this.tapas.avance.value = Math.min(1, Math.max(0, avance));
+    this.uniformes.avance!.value = Math.min(1, Math.max(0, avance));
     if (avance >= 1) this.terminar();
     return true;
   }
@@ -77,8 +77,7 @@ export class Laminas {
     if (this.actual) this.actual.enUso = false;
     this.actual = this.entrante.hoja;
     this.entrante = null;
-    this.tapas.avance.value = 0;
-    this.alCambiar(this.actual.tapas, this.actual.piso);
+    this.usar(this.actual);
   }
 
   private pintar(lamina: Lamina): Hoja {
@@ -90,7 +89,7 @@ export class Laminas {
     hoja.enUso = true;
     // Píxeles por unidad del plato: de sobra para leer de cerca, sin pasar el límite de la tarjeta.
     const escala = Math.min(
-      lamina.celular ? 165 : 220,
+      lamina.celular ? 210 : 220,
       Math.min(this.limites.maximo, 4096) / Math.max(lamina.ancho, lamina.alto),
     );
     this.preparar(hoja.tapas, lamina, escala, pintarTapas);
@@ -114,9 +113,8 @@ export class Laminas {
       canvas.height = alto;
       textura.anisotropy = this.limites.anisotropia;
     }
-    textura.repeat.set(1 / lamina.ancho, 1 / lamina.alto);
     const lapiz = canvas.getContext("2d")!;
-    lapiz.fillStyle = lamina.tema.base;
+    lapiz.fillStyle = "#000";
     lapiz.fillRect(0, 0, ancho, alto);
     pintar(lapiz, escala, lamina);
     textura.needsUpdate = true;

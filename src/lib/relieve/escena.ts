@@ -26,6 +26,8 @@ export interface Escena {
   grupo: string | null;
   plano: boolean;
   verPieza: string;
+  /** Cambio que anuncia el titular, dividido por el umbral del periodo: da color al anillo de luz. */
+  animo: number | null;
 }
 
 interface Vista {
@@ -34,6 +36,8 @@ interface Vista {
   modo: ModoColor;
   grupo: string | null;
   plano: boolean;
+  /** Cambio del índice en el periodo. Con un sector elegido manda el del sector. */
+  indice?: number | null;
 }
 
 export function armarEscena(piezas: readonly Pieza[], vista: Vista): Escena {
@@ -41,7 +45,14 @@ export function armarEscena(piezas: readonly Pieza[], vista: Vista): Escena {
   const enSigma = vista.modo === "sigma";
   const umbral = enSigma ? UMBRAL_COLOR_SIGMA : UMBRAL_COLOR_PCT[vista.periodo];
   const formatear = enSigma ? formatearSigma : formatearVariacion;
+  const titular = vista.grupo
+    ? cambioDeGrupo(
+        piezas.filter((x) => x.grupo === vista.grupo),
+        vista.periodo,
+      )
+    : (vista.indice ?? null);
   return {
+    animo: titular === null ? null : titular / UMBRAL_COLOR_PCT[vista.periodo],
     seccion: vista.seccion,
     grupo: vista.grupo,
     plano: vista.plano,

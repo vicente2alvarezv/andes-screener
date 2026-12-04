@@ -10,7 +10,7 @@ export function Escenario({ className, children }: { className?: string; childre
     <section
       aria-label="Mapa de calor"
       className={cn(
-        "relative -mx-4 h-[clamp(27rem,calc(100svh-var(--relieve-reserva)),56rem)] touch-pan-y select-none [--relieve-reserva:12.5rem] md:-mx-6 md:[--relieve-reserva:10rem] xl:[--relieve-reserva:7rem]",
+        "relative -mx-4 h-[clamp(27rem,calc(100svh-var(--relieve-reserva)),56rem)] touch-pan-y select-none [--relieve-reserva:13.25rem] md:-mx-6 md:[--relieve-reserva:10rem] xl:[--relieve-reserva:7rem]",
         className,
       )}
     >

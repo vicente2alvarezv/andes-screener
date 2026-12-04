@@ -6,12 +6,12 @@ import { limitar } from "./giro";
  * Qué bloques van sobre el plato y dónde. Las medidas están en unidades de la escena (el plato mide
  * entre 8 y 15 de ancho) y `y` crece hacia quien mira.
  */
-const BORDE = 0.2;
+const BORDE = { amplio: 0.34, justo: 0.24 };
 /** Margen de atrás: ahí va el nombre del sector cuando el plato se mira desde el otro lado. */
-const FONDO = 0.44;
+const FONDO = 0.5;
 /** Franja libre delante de cada sector, para su nombre. */
 const FRANJA = 0.56;
-const SEPARACION = 0.12;
+const SEPARACION = { amplio: 0.24, justo: 0.16 };
 
 export interface EntradaPlato {
   id: string;
@@ -71,14 +71,18 @@ export function disponer(
   ancho: number,
   alto: number,
   soloGrupo: string | null = null,
+  celular = false,
 ): Disposicion {
+  // En celular cada milímetro es para los bloques.
+  const borde = celular ? BORDE.justo : BORDE.amplio;
+  const separacion = celular ? SEPARACION.justo : SEPARACION.amplio;
   const hoja = (p: EntradaPlato): Nodo => ({ nombre: p.id, grupo: p.grupo, area: area(p.peso) });
 
   if (soloGrupo !== null) {
     const hojas = piezas.filter((p) => p.grupo === soloGrupo).map(hoja);
-    const raiz = repartir(hojas, ancho - 2 * BORDE, alto - 2 * BORDE, 0);
+    const raiz = repartir(hojas, ancho - 2 * borde, alto - 2 * borde, 0);
     const celdas = raiz.leaves().map((n) => ({
-      ...rectangulo(n, BORDE, BORDE),
+      ...rectangulo(n, borde, borde),
       id: n.data.nombre,
       grupo: n.data.grupo,
     }));
@@ -90,15 +94,15 @@ export function disponer(
     grupo,
     hijos: piezas.filter((p) => p.grupo === grupo).map(hoja),
   }));
-  const raiz = repartir(grupos, ancho - 2 * BORDE, alto - FONDO - BORDE / 2, SEPARACION);
+  const raiz = repartir(grupos, ancho - 2 * borde, alto - FONDO - borde / 2, separacion);
   return {
     celdas: raiz.leaves().map((n) => ({
-      ...rectangulo(n, BORDE, FONDO),
+      ...rectangulo(n, borde, FONDO),
       id: n.data.nombre,
       grupo: n.data.grupo,
     })),
     sectores: (raiz.children ?? []).map((n) => ({
-      ...rectangulo(n, BORDE, FONDO),
+      ...rectangulo(n, borde, FONDO),
       nombre: n.data.nombre,
       franja: Math.min(FRANJA, (n.y1 - n.y0) * 0.3),
     })),
