@@ -40,15 +40,21 @@ test("la sección de noticias explica cómo elige", async ({ page }) => {
   });
 });
 
-for (const [ruta, ticker] of [
-  ["/chile", "FALABELLA"],
-  ["/internacional", "AAPL"],
+for (const [ruta, sector, ticker] of [
+  ["/chile", "Retail", "FALABELLA"],
+  ["/internacional", "Tecnología", "AAPL"],
 ] as const) {
-  test(`en ${ruta} el mapa se ve y tocar una acción abre su ficha`, async ({ page }) => {
+  test(`en ${ruta} se elige un sector del plato y se abre la ficha de una acción`, async ({
+    page,
+  }) => {
     await page.goto(ruta);
-    const mapa = page.getByRole("group", { name: "Mapa de calor por sector" });
-    await expect(mapa).toBeVisible();
-    await mapa.locator(`[data-accion="${ticker}"]`).click();
+    const mapa = page.getByRole("region", { name: "Mapa de calor" });
+    await mapa.getByRole("link", { name: new RegExp(`^${sector}`) }).click();
+    // La primera visita a una vista puede tardar: el servidor la calcula desde cero.
+    await expect(page).toHaveURL(/\?sector=/, { timeout: 20_000 });
+
+    // Con el teclado…
+    await mapa.locator(`[data-accion="${ticker}"]`).press("Enter");
     const ficha = page.getByRole("dialog");
     await expect(ficha).toContainText(ticker);
     await expect(ficha.getByRole("link", { name: /Ver en Yahoo Finance/ })).toHaveAttribute(
@@ -57,9 +63,30 @@ for (const [ruta, ticker] of [
     );
     await ficha.getByRole("button", { name: "Cerrar" }).click();
     await expect(ficha).toBeHidden();
+
+    // …y tocando un bloque del plato.
+    const lienzo = mapa.locator("canvas");
+    await expect(lienzo).toBeVisible();
+    await expect(async () => {
+      const { width, height } = (await lienzo.boundingBox())!;
+      await lienzo.click({ position: { x: width * 0.45, y: height * 0.5 } });
+      await expect(ficha).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await ficha.getByRole("button", { name: "Cerrar" }).click();
+
+    await mapa.getByRole("link", { name: "Volver" }).click();
+    await expect(page).toHaveURL(new RegExp(`${ruta}$`));
   });
 }
 
+test("cambiar de periodo actualiza el titular del plato y queda en la URL", async ({ page }) => {
+  await page.goto("/internacional");
+  const mapa = page.getByRole("region", { name: "Mapa de calor" });
+  await expect(mapa).toContainText("Wall Street");
+  await page.getByRole("navigation", { name: "Periodo" }).getByRole("link", { name: /1M/ }).click();
+  await expect(mapa).toContainText("en un mes");
+  await expect(page).toHaveURL(/periodo=1M/, { timeout: 20_000 });
+});
 test("el dólar muestra cuántos pesos vale y su gráfico", async ({ page }) => {
   await page.goto("/chile");
   await expect(page.getByTestId("precio-dolar")).toHaveText(/^\$[\d.]+,\d{2}$/);

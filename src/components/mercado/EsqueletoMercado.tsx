@@ -1,3 +1,5 @@
+import { Escenario, PlatoVacio } from "@/components/relieve/Escenario";
+
 function Bloque({ className }: { className: string }) {
   return <div className={`animate-pulse rounded-lg bg-surface-2 ${className}`} />;
 }
@@ -6,6 +8,9 @@ function Bloque({ className }: { className: string }) {
 export function EsqueletoMercado() {
   return (
     <div aria-busy="true" aria-label="Cargando datos del mercado" className="flex flex-col gap-4">
+      <Escenario>
+        <PlatoVacio />
+      </Escenario>
       <p className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-text">
         <span
           aria-hidden="true"
@@ -17,10 +22,6 @@ export function EsqueletoMercado() {
         {Array.from({ length: 4 }, (_, i) => (
           <Bloque key={i} className="h-32" />
         ))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Bloque className="h-80 lg:col-span-8 lg:h-[600px]" />
-        <Bloque className="h-80 lg:col-span-4 lg:h-[600px]" />
       </div>
       <Bloque className="h-96" />
     </div>

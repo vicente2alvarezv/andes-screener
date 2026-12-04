@@ -1,34 +1,18 @@
 import type { ReactNode } from "react";
-import { IconoMercado } from "@/components/layout/IconoMercado";
 import { SelectorPeriodo } from "@/components/mercado/SelectorPeriodo";
 import { MERCADOS, type MercadoId } from "@/config/mercados";
-
-function Encabezado({ mercado }: { mercado: MercadoId }) {
-  const { titulo, bolsas, indicePrincipal, moneda } = MERCADOS[mercado];
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        <p className="flex items-center gap-2 text-xs font-medium text-text-subtle">
-          <IconoMercado mercado={mercado} />
-          <span>
-            {bolsas} · {indicePrincipal} · {moneda}
-          </span>
-        </p>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-text md:text-3xl">
-          {titulo}
-        </h1>
-      </div>
-      <SelectorPeriodo />
-    </div>
-  );
-}
 
 /** Estructura común de los mercados: mismo layout, solo cambian los datos. */
 export function PaginaMercado({ mercado, children }: { mercado: MercadoId; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-10 md:px-6 md:pt-8">
-      <Encabezado mercado={mercado} />
-      <div className="mt-5">{children}</div>
+    <div className="relative mx-auto w-full max-w-[1440px] px-4 pt-3 pb-24 md:px-6 md:pt-6 md:pb-10">
+      {/* El título visible es el titular con datos; este queda fijo para buscadores y lectores. */}
+      <h1 className="sr-only">{MERCADOS[mercado].titulo}</h1>
+      {/* En celular, fijo abajo, al alcance del pulgar: todo cambia a la vista. */}
+      <div className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-bg max-md:px-3 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:mb-5 xl:absolute xl:top-6 xl:right-6 xl:z-10 xl:mb-0">
+        <SelectorPeriodo />
+      </div>
+      {children}
     </div>
   );
 }

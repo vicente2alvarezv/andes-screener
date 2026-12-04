@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { useParamsAdelantados } from "@/components/relieve/useParamsAdelantados";
 import { ControlSegmentado, type OpcionSegmento } from "@/components/ui/control-segmentado";
 import { NOMBRE_PERIODO, PERIODOS, type Periodo } from "@/config/periodos";
 import { hrefPeriodo, leerPeriodo, type ParamsLectura } from "@/lib/url-state";
@@ -37,7 +38,8 @@ function Selector({ activo, params }: { activo: Periodo | null; params: ParamsLe
 }
 
 function SelectorConParametros() {
-  const params = useSearchParams();
+  // Marca el periodo tocado al mismo tiempo que cambia el plato, sin esperar al servidor.
+  const { params } = useParamsAdelantados();
   return <Selector activo={leerPeriodo(params)} params={params} />;
 }
 

@@ -11,21 +11,11 @@ export const metadata: Metadata = {
 
 export default function PaginaFuturos() {
   return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 pt-6 pb-10 md:px-6 md:pt-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-text md:text-3xl">
-        Futuros de Estados Unidos
-      </h1>
-      <p className="mt-3 max-w-3xl text-md text-text-muted">
-        <strong className="font-medium text-text">¿Qué es esto?</strong> Un futuro es un acuerdo
-        para comprar o vender algo más adelante a un precio que se fija hoy. Los de la bolsa de
-        EE.UU. se transan casi las 24 horas, de domingo en la tarde a viernes, así que muestran
-        hacia dónde se mueven los precios cuando la bolsa está cerrada. No aseguran cómo va a abrir.
-      </p>
-      <div className="mt-5">
-        <Suspense fallback={<EsqueletoMercado />}>
-          <DatosFuturos />
-        </Suspense>
-      </div>
+    <div className="mx-auto w-full max-w-[1440px] px-4 pt-3 pb-10 md:px-6 md:pt-6">
+      <h1 className="sr-only">Futuros de Estados Unidos</h1>
+      <Suspense fallback={<EsqueletoMercado />}>
+        <DatosFuturos />
+      </Suspense>
     </div>
   );
 }

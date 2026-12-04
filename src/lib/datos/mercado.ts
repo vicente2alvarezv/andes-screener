@@ -11,6 +11,7 @@ import type { Fundamentales, OpcionesSerie, SerieDiaria } from "@/lib/providers/
 import type { Moneda } from "@/types/mercado";
 import { calcularFila, type FilaVariacion } from "./filas";
 import { calcularIndicador, type TarjetaIndicador } from "./indicadores";
+import { calcularPlato, type DatosPlato } from "./relieve";
 import { mapearConLimite, obtenerFundamentales, obtenerSerie, obtenerUfCacheada } from "./series";
 
 /** 2 años alcanzan para 1A (252 sesiones) más las 60 previas que usa la sorpresa. */
@@ -86,6 +87,8 @@ export interface RespuestaMercado {
   indicadores: TarjetaIndicador[];
   filas: FilaVariacion[];
   hoy: MovimientoHoy[];
+  /** Lo que dibuja el mapa de calor en relieve, con todos los periodos. */
+  plato: DatosPlato;
   sinDatos: number;
 }
 
@@ -215,6 +218,13 @@ async function calcularMercado(
       aproximada,
       sorpresa,
     })),
+    plato: calcularPlato(
+      universo,
+      series,
+      fundamentales,
+      // El primer indicador de cada mercado es su índice.
+      indicadores[0] ? { definicion: indicadores[0], serie: seriesIndicadores[0] ?? null } : null,
+    ),
     sinDatos: filas.filter((f) => f.variacion === null).length,
   };
   return { datos, sinPrecio: series.filter((s) => s === null).length };

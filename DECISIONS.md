@@ -139,7 +139,7 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 
 ### D28 · Filtro por sector y CSV
 
-- `?sector=` filtra solo la tabla (el mapa de calor sigue mostrando todo el mercado) y no se
+- `?sector=` filtra la tabla y deja ese sector solo en el mapa (ver D36). No se
   arrastra al cambiar de mercado. El CSV sale de `/api/cotizaciones?formato=csv` con el mismo
   sector y orden: separador `;`, coma decimal y BOM, para que Excel en Chile lo abra bien. Textos
   que parten con `=`, `+`, `-` o `@` se neutralizan.
@@ -272,6 +272,18 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 
 - "mil millones" y "billones" (10¹²) en ambos mercados: `$8,3 billones`, `US$ 2,9 billones`.
 - Variaciones con signo y dos decimales y signo menos tipográfico: `+1,24%`, `−0,87%`.
+
+### D36 · Relieve: mapa de calor 3D sobre un plato que gira **(aprobada, 2026-12-04)**
+
+- El mapa es lo primero de cada página. Color y altura dicen lo mismo (cuánto cambió el precio), así
+  que nadie depende solo del color. El área usa `capitalización^0,6` para que las chicas se puedan tocar.
+- Pensado para el dedo: deslizar de lado gira, tocar un sector lo aísla y tocar una empresa abre su
+  ficha. Deslizar hacia arriba o abajo mueve la página; la rueda del mouse gira hasta 225° y la suelta.
+- `three` (unos 150 KB comprimidos) se descarga después de mostrar la página y un solo motor viaja entre
+  mercados. Sin WebGL aparece el mapa plano de D24. `?vista=plano` lo deja plano para quien lo prefiera.
+- El servidor entrega los seis periodos juntos: cambiar de periodo no espera a la red.
+- El cambio de un sector es el promedio de sus empresas según capitalización. Todo lo que el plato
+  ofrece también está como enlaces, para teclado y lectores de pantalla.
 
 ## Convenciones de código
 

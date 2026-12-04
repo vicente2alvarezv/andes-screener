@@ -4,13 +4,17 @@ import { Suspense } from "react";
 import { DEFINICIONES, segundosRefresco } from "@/config/definiciones";
 import { esModoColor, type ModoColor } from "@/config/heatmap";
 import { MERCADOS, type MercadoId } from "@/config/mercados";
-import { NOMBRE_PERIODO } from "@/config/periodos";
+import { NOMBRE_PERIODO, PERIODOS } from "@/config/periodos";
+import { SITE } from "@/config/site";
 import { paraFicha } from "@/lib/datos/filas";
 import { obtenerMercado } from "@/lib/datos/mercado";
 import { filtrarPorSector, leerSector } from "@/lib/filtros";
+import { formatearMomento } from "@/lib/format";
 import { leerOrden } from "@/lib/orden";
+import { fechaEnZona } from "@/lib/providers/reparacion";
 import { hrefConParam, leerPeriodo } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
+import { Relieve } from "@/components/relieve/Relieve";
 import { ControlSegmentado } from "@/components/ui/control-segmentado";
 import { BarraEstado } from "./BarraEstado";
 import { FichaAccion } from "./FichaAccion";
@@ -58,6 +62,8 @@ export async function DatosMercado({
   // Tras un rato sin visitas se muestra el último resultado guardado mientras llega el nuevo.
   const actualizando =
     datos.consultadoEn !== null && ahora - Date.parse(datos.consultadoEn) > refresco * 2 * 1000;
+
+  const sinTamano = datos.plato.piezas.filter((p) => p.peso === null).map((p) => p.nombre);
 
   const selectorColor = (
     <ControlSegmentado
@@ -123,6 +129,32 @@ export async function DatosMercado({
         periodo={NOMBRE_PERIODO[periodo]}
         filas={datos.filas.map(paraFicha)}
       />
+      <Relieve
+        seccion={mercado}
+        datos={datos.plato}
+        hoy={fechaEnZona(ahora / 1000, SITE.zonaHoraria)}
+        abierta={datos.estadoMercado === "REGULAR"}
+        actualizado={datos.consultadoEn && formatearMomento(datos.consultadoEn, ahora)}
+        respaldo={
+          <MapaCalor
+            mercado={mercado}
+            moneda={moneda}
+            filas={datos.filas}
+            periodo={periodo}
+            modo={modo}
+          />
+        }
+      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-text-muted">
+        <p className="max-w-2xl">
+          Mientras más grande el bloque, más vale la empresa. El color y la altura dicen cuánto
+          cambió su precio: verde sube, rojo baja.
+          {datos.plato.aproximadas[PERIODOS.indexOf(periodo)] &&
+            " Algunos cambios son aproximados (≈ en la tabla)."}
+          {sinTamano.length > 0 && ` Sin tamaño informado: ${sinTamano.join(", ")}.`}
+        </p>
+        {selectorColor}
+      </div>
       <BarraEstado
         bolsa={bolsaTexto}
         estadoMercado={datos.estadoMercado}
@@ -132,29 +164,13 @@ export async function DatosMercado({
         actualizando={actualizando}
         ahora={ahora}
       />
-      {/* En celular el mapa de calor va primero: es lo que la gente viene a ver. */}
-      <div className="min-w-0 max-lg:order-2">
+      <div className="min-w-0">
         <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
       </div>
 
-      <div className="contents lg:grid lg:grid-cols-12 lg:gap-4">
-        <Panel
-          titulo="Mapa de calor"
-          acciones={selectorColor}
-          className="max-lg:order-1 lg:col-span-8"
-        >
-          <MapaCalor
-            mercado={mercado}
-            moneda={moneda}
-            filas={datos.filas}
-            periodo={periodo}
-            modo={modo}
-          />
-        </Panel>
-        <Panel titulo="Rankings" className="max-lg:order-4 lg:col-span-4">
-          <Rankings filas={datos.filas} moneda={moneda} esUnDia={periodo === "1D"} />
-        </Panel>
-      </div>
+      <Panel titulo="Rankings" className="max-lg:order-4">
+        <Rankings filas={datos.filas} moneda={moneda} esUnDia={periodo === "1D"} />
+      </Panel>
 
       {mercado === "chile" && (
         <Panel titulo="Dólar en pesos chilenos" className="max-lg:order-3">

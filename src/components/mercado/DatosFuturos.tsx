@@ -1,10 +1,15 @@
 import { io } from "next/cache";
+import { FichaFuturo } from "@/components/relieve/FichaFuturo";
+import { Relieve } from "@/components/relieve/Relieve";
 import { MINUTOS_PAUSA_FUTUROS } from "@/config/futuros";
 import { NOMBRE_PERIODO } from "@/config/periodos";
+import { SITE } from "@/config/site";
 import { paraFicha } from "@/lib/datos/filas";
 import { obtenerFuturos, type AccionFueraDeHorario } from "@/lib/datos/futuros";
 import { obtenerMercado } from "@/lib/datos/mercado";
+import { platoDeFuturos } from "@/lib/datos/relieve";
 import { formatearMomento, formatearPrecio } from "@/lib/format";
+import { fechaEnZona } from "@/lib/providers/reparacion";
 import { cn } from "@/lib/utils";
 import { EnlaceAccion } from "./EnlaceAccion";
 import { FichaAccion } from "./FichaAccion";
@@ -89,6 +94,22 @@ export async function DatosFuturos() {
         periodo={NOMBRE_PERIODO["1D"]}
         filas={usa.filas.map(paraFicha)}
       />
+      <FichaFuturo tarjetas={datos.tarjetas} ahora={ahora} />
+      <Relieve
+        seccion="futuros"
+        datos={platoDeFuturos(datos.tarjetas)}
+        hoy={fechaEnZona(ahora / 1000, SITE.zonaHoraria)}
+        abierta={transandose}
+        actualizado={formatearMomento(datos.consultadoEn, ahora)}
+        // Sin 3D, las tarjetas de más abajo dicen lo mismo.
+        respaldo={null}
+      />
+      <p className="max-w-3xl text-md text-text-muted">
+        <strong className="font-medium text-text">¿Qué es esto?</strong> Un futuro es un acuerdo
+        para comprar o vender algo más adelante a un precio que se fija hoy. Los de la bolsa de
+        EE.UU. se transan casi las 24 horas, de domingo en la tarde a viernes, así que muestran
+        hacia dónde se mueven los precios cuando la bolsa está cerrada. No aseguran cómo va a abrir.
+      </p>
       <div
         role="status"
         className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs text-text-muted"
