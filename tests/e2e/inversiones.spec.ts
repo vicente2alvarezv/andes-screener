@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("armar una lista, ver su riesgo y que siga ahí al volver", async ({ page }) => {
+test("crear un portafolio, optimizarlo y que siga ahí al volver", async ({ page }) => {
   await page.goto("/chile");
   const menu = page.getByRole("navigation", { name: "Mercado" });
   await menu.getByRole("link", { name: /inversiones/i }).click();
   await expect(page).toHaveURL(/\/mis-inversiones$/);
-  await expect(page.getByRole("heading", { name: "Cómo agregar acciones" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Crea tu portafolio/ })).toBeVisible();
 
   const buscador = page.getByLabel("Buscar una acción para agregarla");
   for (const [texto, ticker] of [
@@ -17,20 +17,48 @@ test("armar una lista, ver su riesgo y que siga ahí al volver", async ({ page }
     await page.getByRole("button", { name: `${ticker}: agregar a Mis inversiones` }).click();
   }
   await buscador.fill("");
-  await expect(page.getByRole("heading", { name: "3 acciones en tu lista" })).toBeVisible();
-
-  // El riesgo aparece solo, y avisa qué acción es muy nueva para medirla.
-  await expect(page.getByText("Partes iguales")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/^Anthropic: lleva menos de un año/)).toBeVisible();
-  await expect(page.getByText("Tus montos")).toHaveCount(0);
   await page.getByLabel("Cuánto tienes en Nvidia, en pesos").pressSequentially("1500000");
+  await page.getByLabel("Cuánto tienes en Falabella, en pesos").pressSequentially("500000");
+  await expect(page.getByText("$2.000.000")).toBeVisible();
+  await expect(page.getByText(/no incluye a Anthropic/)).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: "Optimizar portafolio" }).click();
+  const resultado = page.getByRole("region", { name: "Portafolio optimizado" });
+  await expect(resultado).toBeInViewport();
+  await expect(resultado.getByText("75%").first()).toBeVisible();
+  await resultado.getByRole("button", { name: "Riesgo parejo" }).click();
+  await expect(resultado.getByText(/misma cuota de riesgo/)).toBeVisible();
+
+  // Se guarda como otro portafolio y el original no cambia.
+  await resultado.getByRole("button", { name: "Guardar como otro portafolio" }).click();
+  const pestañas = page.getByRole("group", { name: "Tus portafolios" });
+  await expect(pestañas.getByRole("button", { name: /optimizado/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await pestañas.getByRole("button", { name: "Mi portafolio", exact: true }).click();
   await expect(page.getByLabel("Cuánto tienes en Nvidia, en pesos")).toHaveValue("1.500.000");
-  await expect(page.getByText("Tus montos").first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel("Cuánto tienes en Nvidia, en pesos")).toHaveValue("1.500.000");
   await page.getByRole("button", { name: "Quitar Nvidia" }).click();
-  await expect(page.getByRole("heading", { name: "2 acciones en tu lista" })).toBeVisible();
+  await expect(page.getByLabel("Cuánto tienes en Nvidia, en pesos")).toHaveCount(0);
+});
+
+test("crear, renombrar y borrar un portafolio", async ({ page }) => {
+  await page.goto("/mis-inversiones");
+  const pestañas = page.getByRole("group", { name: "Tus portafolios" });
+  await pestañas.getByRole("button", { name: "Crear portafolio" }).click();
+  await page.getByLabel("Nombre").fill("Retiro");
+  await page.getByRole("button", { name: "Crear", exact: true }).click();
+  await pestañas.getByRole("button", { name: /^Retiro/ }).click();
+  await page.getByLabel("Nombre").fill("Casa");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await pestañas.getByRole("button", { name: /^Casa/ }).click();
+  await page.getByRole("button", { name: "Borrar este portafolio" }).click();
+  await page.getByRole("button", { name: "Sí, borrar “Casa”" }).click();
+  await expect(pestañas.getByRole("button", { name: /^Casa/ })).toHaveCount(0);
+  await expect(pestañas.getByRole("button", { name: /^Mi portafolio/ })).toBeVisible();
 });
 
 test("la lista de la persona no viaja al servidor", async ({ page }) => {
@@ -43,7 +71,7 @@ test("la lista de la persona no viaja al servidor", async ({ page }) => {
   const pedidos: string[] = [];
   page.on("request", (r) => pedidos.push(`${r.url()} ${r.postData() ?? ""}`));
   await page.goto("/mis-inversiones");
-  await expect(page.getByText(/Beta/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /CAPM/ })).toBeVisible({ timeout: 30_000 });
   expect(pedidos.filter((p) => /FALABELLA|987654/.test(p))).toEqual([]);
 });
 

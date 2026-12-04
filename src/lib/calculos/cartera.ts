@@ -18,9 +18,21 @@ export const SEMANAS_POR_AÑO = 52;
 export const volatilidadAnual = (retornos: readonly number[]) =>
   Math.sqrt(covarianza(retornos, retornos) * SEMANAS_POR_AÑO);
 
-export function correlacion(a: readonly number[], b: readonly number[]): number {
-  const divisor = Math.sqrt(covarianza(a, a) * covarianza(b, b));
-  return divisor > 0 ? covarianza(a, b) / divisor : 0;
+/** Rendimiento anual compuesto de una serie de retornos semanales. */
+export const rendimientoAnual = (retornos: readonly number[]) =>
+  retornos.reduce((valor, r) => valor * (1 + r), 1) ** (SEMANAS_POR_AÑO / retornos.length) - 1;
+
+/** Mayor baja desde un máximo (negativa, o 0 si nunca bajó). */
+export function peorCaida(retornos: readonly number[]): number {
+  let valor = 1;
+  let maximo = 1;
+  let peor = 0;
+  for (const r of retornos) {
+    valor *= 1 + r;
+    maximo = Math.max(maximo, valor);
+    peor = Math.min(peor, valor / maximo - 1);
+  }
+  return peor;
 }
 
 /** Resuelve A·x = b por eliminación de Gauss. Un factor redundante queda con coeficiente 0. */
@@ -55,6 +67,12 @@ export function regresion(
   const varianza = covarianza(y, y);
   const explicada = betas.reduce((s, b, i) => s + b * conY[i]!, 0);
   return { betas, r2: varianza > 0 ? Math.min(1, Math.max(0, explicada / varianza)) : 0 };
+}
+
+/** Lo que los factores no explican, semana a semana: el riesgo propio. */
+export function residuos(y: readonly number[], factores: readonly (readonly number[])[]): number[] {
+  const { betas } = regresion(y, factores);
+  return y.map((v, k) => v - betas.reduce((s, b, i) => s + b * factores[i]![k]!, 0));
 }
 
 /**
@@ -119,6 +137,25 @@ export function menorVarianza(
     if (cambio < 1e-7) break;
   }
   return pesos;
+}
+
+/** Mezcla en que cada acción aporta la misma cuota de riesgo. */
+export function riesgoParejo(covarianzas: readonly (readonly number[])[]): number[] {
+  const n = covarianzas.length;
+  const pesos = covarianzas.map((f, i) => 1 / Math.sqrt(f[i]! * n));
+  for (let vuelta = 0; vuelta < 500; vuelta++) {
+    let cambio = 0;
+    for (let i = 0; i < n; i++) {
+      const propia = covarianzas[i]![i]!;
+      const resto = covarianzas[i]!.reduce((s, c, j) => (j === i ? s : s + c * pesos[j]!), 0);
+      const nuevo = (-resto + Math.sqrt(resto ** 2 + (4 * propia) / n)) / (2 * propia);
+      cambio = Math.max(cambio, Math.abs(nuevo / pesos[i]! - 1));
+      pesos[i] = nuevo;
+    }
+    if (cambio < 1e-8) break;
+  }
+  const total = pesos.reduce((s, p) => s + p, 0);
+  return pesos.map((p) => p / total);
 }
 
 /** Retornos de la mezcla, manteniendo los mismos pesos semana a semana. */

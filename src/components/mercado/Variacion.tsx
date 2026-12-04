@@ -18,11 +18,18 @@ interface VariacionProps {
   aproximada?: boolean;
   /** Texto cuando no hay valor (por qué falta). */
   motivo?: string | null;
+  decimales?: number;
   className?: string;
 }
 
 /** `+1,24%` / `−0,87%` en verde o rojo; "≈" si se usó un cierre aproximado; "—" si no hay dato. */
-export function Variacion({ valor, aproximada = false, motivo, className }: VariacionProps) {
+export function Variacion({
+  valor,
+  aproximada = false,
+  motivo,
+  decimales = 2,
+  className,
+}: VariacionProps) {
   if (valor === null) {
     return (
       <span className={cn("text-text-subtle tabular-nums", className)} title={motivo ?? undefined}>
@@ -43,7 +50,7 @@ export function Variacion({ valor, aproximada = false, motivo, className }: Vari
           <span className="sr-only">aproximadamente </span>
         </>
       )}
-      {formatearVariacion(valor)}
+      {formatearVariacion(valor, decimales)}
     </span>
   );
 }

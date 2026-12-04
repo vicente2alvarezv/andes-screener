@@ -309,6 +309,17 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   retorno/riesgo: en una prueba con datos desde 2010 prometía mucho más de lo que después rendía.
 - No se muestra el retorno esperado del CAPM ni qué comprar: la CMF lo considera asesoría de inversión.
 
+### D39 · Portafolios, botón Optimizar y línea del mercado (2026-12-04)
+
+- Varios portafolios con nombre, en `localStorage` (la lista única de D38 pasa a ser el primero).
+- Tres objetivos, todos de riesgo: riesgo propio (residuos del modelo de mercado), varianza y riesgo
+  parejo. No hay "máximo retorno": elegir mirando ganancias pasadas no se sostiene después.
+- El CAPM se muestra hacia atrás (línea del mercado y alfa de Jensen), nunca como retorno esperado.
+- Cada resultado trae una prueba con el último año, que el optimizador no ve.
+- El índice chileno pesa cada empresa con el tamaño que tenía cada semana: con el de hoy, el retorno de la
+  bolsa salía inflado. Sigue usando las empresas actuales del índice.
+- La TPM está en `src/config/tasas.ts`: no hay una fuente gratuita y estable que la entregue sin registro.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

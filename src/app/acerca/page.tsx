@@ -51,9 +51,14 @@ const METODOLOGIA = [
       "Se muestra el precio de la propia acción, también el de antes de la apertura y después del cierre, comparado con el último cierre de la bolsa. No se usan sus futuros porque se transan muy poco y su último precio puede tener días, ni los ETF de una sola acción, porque la mayoría multiplica el movimiento por dos.",
   },
   {
-    titulo: "Riesgo en Mis inversiones",
+    titulo: "Mis inversiones: CAPM y optimizador",
     texto:
-      "Usa los retornos semanales de casi 2 años y el modelo de mercado (CAPM): cada acción se compara con su bolsa, el S&P 500 o el promedio de las acciones del MSCI IPSA según su tamaño. La beta mide cuánto la sigue; lo que la bolsa no explica es el riesgo propio de la empresa. Las mezclas se miden en pesos y se descuentan las dos bolsas y el dólar. “La que menos se movió” es la combinación de menor varianza, con un máximo por acción para que no quede todo en una. Una acción con menos de un año de historia no entra. Todo se calcula en tu dispositivo: tu lista y tus montos no se envían. Describe el pasado y no proyecta rentabilidades.",
+      "Usa retornos semanales de casi 3 años, con dividendos. El CAPM compara cada acción con su bolsa: el S&P 500, o las acciones del MSCI IPSA según su tamaño. La beta mide cuánto la sigue, y lo que le correspondía rendir es la tasa sin riesgo más beta por lo que la bolsa rindió sobre esa tasa. La tasa es la TPM del Banco Central en Chile y las letras a 13 semanas en EE.UU. El alfa es la diferencia con lo que rindió.",
+  },
+  {
+    titulo: "Cómo optimiza un portafolio",
+    texto:
+      "Solo reparte entre las acciones que elegiste. “Menos riesgo propio” minimiza lo que no explican las dos bolsas ni el dólar; “Menos variación” minimiza la varianza total; “Riesgo parejo” iguala el aporte de cada acción. Todo en pesos y con covarianzas ajustadas (Ledoit-Wolf). “¿Habría funcionado?” elige la mezcla sin mirar el último año y después la mide en él. Una acción con menos de un año de historia no entra. Se calcula en tu dispositivo: tus acciones y montos no se envían. Describe el pasado: no proyecta rentabilidades ni recomienda comprar o vender.",
   },
   {
     titulo: "Hora de actualización",

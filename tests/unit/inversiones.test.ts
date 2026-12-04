@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import { DEFINICIONES } from "@/config/definiciones";
 import { buscarAcciones } from "@/lib/buscar-acciones";
 import { indicePonderado, retornosEntre, viernesAnteriores } from "@/lib/datos/retornos-semanales";
-import { alternarInversion, leerInversiones, leerMonto } from "@/lib/inversiones";
+import {
+  agregarPortafolio,
+  alternarInversion,
+  leerMonto,
+  leerPortafolios,
+  quitarActivo,
+} from "@/lib/inversiones";
 
 describe("lista guardada en el navegador", () => {
   it("descarta lo que no sea una inversión, sin botar el resto", () => {
-    const crudo = JSON.stringify([
+    const inversiones = [
       { clave: "chile:FALABELLA", monto: 1000 },
       { clave: "marte:X" },
       3,
@@ -14,14 +20,40 @@ describe("lista guardada en el navegador", () => {
       { clave: "chile:" },
       { clave: "chile:FALABELLA" },
       { clave: "internacional:NVDA", monto: -5 },
-    ]);
-    expect(leerInversiones(crudo)).toEqual([
+    ];
+    const validas = [
       { clave: "chile:FALABELLA", monto: 1000 },
       { clave: "internacional:NVDA", monto: null },
+    ];
+    const crudo = JSON.stringify({
+      lista: [null, { id: 7, nombre: " Retiro ", inversiones }],
+      activo: 7,
+    });
+    expect(leerPortafolios(crudo).lista).toEqual([
+      { id: 1, nombre: "Retiro", inversiones: validas },
     ]);
-    expect(leerInversiones("{roto")).toEqual([]);
-    expect(leerInversiones('{"a":1}')).toEqual([]);
-    expect(leerInversiones(null)).toEqual([]);
+    // La lista única de la primera versión pasa a ser el primer portafolio.
+    expect(leerPortafolios(null, JSON.stringify(inversiones)).lista[0]!.inversiones).toEqual(
+      validas,
+    );
+  });
+
+  it("siempre hay un portafolio, aunque lo guardado esté roto", () => {
+    for (const crudo of [null, "{roto", "[]", '{"lista":5}', '{"lista":[]}', "7"]) {
+      const { lista, activo } = leerPortafolios(crudo);
+      expect(lista).toEqual([{ id: 1, nombre: "Mi portafolio", inversiones: [] }]);
+      expect(activo).toBe(1);
+    }
+  });
+
+  it("crea, deja a la vista y borra portafolios", () => {
+    const dos = agregarPortafolio(leerPortafolios(null), "Largo plazo");
+    expect(dos.lista.map((p) => p.nombre)).toEqual(["Mi portafolio", "Largo plazo"]);
+    expect(dos.activo).toBe(2);
+    expect(leerPortafolios(JSON.stringify(dos))).toEqual(dos);
+    const uno = quitarActivo(dos);
+    expect(uno.activo).toBe(1);
+    expect(quitarActivo(uno).lista).toHaveLength(1);
   });
 
   it("agrega y quita la misma acción", () => {
@@ -87,6 +119,11 @@ describe("retornos semanales", () => {
         ],
         [3, 1],
       ),
-    ).toEqual([0.08, 0.03]);
+    ).toEqual([0.0793, 0.03]);
+  });
+
+  it("el índice usa el tamaño que cada empresa tenía entonces", () => {
+    // Valen lo mismo hoy, pero la primera se duplicó: antes pesaba un tercio y no la mitad.
+    expect(indicePonderado([[1], [0]], [1, 1])).toEqual([0.3333]);
   });
 });

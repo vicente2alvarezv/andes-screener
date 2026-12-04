@@ -13,7 +13,8 @@ import { claveInversion } from "@/lib/inversiones";
 
 export const metadata: Metadata = {
   title: "Mis inversiones",
-  description: "Elige tus acciones de Chile y Estados Unidos y mira cuánto riesgo tienen juntas.",
+  description:
+    "Crea tu portafolio con acciones de Chile y Estados Unidos, míralo frente al mercado con el CAPM y optimiza su riesgo.",
 };
 
 /**
@@ -26,7 +27,8 @@ async function Datos() {
   const grupos = await Promise.all(
     MERCADO_IDS.map(async (mercado) => {
       const { moneda } = DEFINICIONES[mercado];
-      return { mercado, moneda, filas: (await obtenerMercado(mercado, "1D", moneda)).filas };
+      const { filas, indicadores } = await obtenerMercado(mercado, "1D", moneda);
+      return { mercado, moneda, filas, indicadores };
     }),
   );
   return (
@@ -42,6 +44,11 @@ async function Datos() {
         />
       ))}
       <MisInversiones
+        dolar={
+          grupos
+            .flatMap((g) => g.indicadores)
+            .find((i) => i.codigo === "usdclp" && i.variacion !== null)?.variacion ?? null
+        }
         acciones={grupos.flatMap(({ mercado, filas }) =>
           filas.map((f) => ({
             clave: claveInversion(mercado, f.ticker),
@@ -68,7 +75,7 @@ export default function PaginaMisInversiones() {
         Mis inversiones
       </h1>
       <p className="mt-1.5 text-sm text-text-muted">
-        Tu lista se guarda solo en este dispositivo, sin cuenta.
+        Tus portafolios se guardan solo en este dispositivo, sin cuenta.
       </p>
       <div className="mt-5">
         <Suspense fallback={<div className="h-64 animate-pulse rounded-lg bg-surface-2" />}>

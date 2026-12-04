@@ -1,29 +1,12 @@
 "use client";
 
 import { Check, Plus } from "lucide-react";
-import { useSyncExternalStore } from "react";
 import type { MercadoId } from "@/config/mercados";
-import {
-  cambiarInversion,
-  claveInversion,
-  obtenerInversiones,
-  suscribirInversiones,
-  type Inversion,
-} from "@/lib/inversiones";
+import { cambiarInversion, claveInversion, portafolioActivo } from "@/lib/inversiones";
 import { cn } from "@/lib/utils";
+import { usePortafolios } from "./usePortafolios";
 
-const enServidor = () => null;
-
-/** Lista guardada en este navegador; `null` mientras la página no termina de cargar. */
-export function useInversiones(): readonly Inversion[] | null {
-  return useSyncExternalStore<readonly Inversion[] | null>(
-    suscribirInversiones,
-    obtenerInversiones,
-    enServidor,
-  );
-}
-
-/** Agrega o quita una acción de "Mis inversiones". Con `largo` dice el nombre de la lista. */
+/** Agrega o quita una acción del portafolio que se está usando. Con `largo` dice dónde. */
 export function BotonInversion({
   mercado,
   ticker,
@@ -34,7 +17,10 @@ export function BotonInversion({
   largo?: boolean;
 }) {
   const clave = claveInversion(mercado, ticker);
-  const agregada = useInversiones()?.some((i) => i.clave === clave) ?? false;
+  const portafolios = usePortafolios();
+  const agregada =
+    portafolios !== null &&
+    portafolioActivo(portafolios).inversiones.some((i) => i.clave === clave);
   const Icono = agregada ? Check : Plus;
   const texto = largo
     ? agregada

@@ -2,37 +2,50 @@
 
 import { X } from "lucide-react";
 import { EnlaceAccion } from "@/components/mercado/EnlaceAccion";
-import { Panel } from "@/components/mercado/Panel";
-import { Variacion } from "@/components/mercado/Variacion";
+import { claseVariacion, Variacion } from "@/components/mercado/Variacion";
 import { MERCADOS, type MercadoId } from "@/config/mercados";
+import { cambioUltimaJornada } from "@/lib/calculos/analisis-inversiones";
 import type { FilaFicha } from "@/lib/datos/filas";
-import { formatearNumero, formatearPorcentaje, formatearPrecio } from "@/lib/format";
+import {
+  formatearNumero,
+  formatearPorcentaje,
+  formatearPrecio,
+  formatearVariacion,
+} from "@/lib/format";
 import {
   cambiarInversion,
   cambiarMonto,
   leerMonto,
+  portafolioActivo,
   type ClaveInversion,
   type Inversion,
 } from "@/lib/inversiones";
-import { AnalisisRiesgo } from "./AnalisisRiesgo";
-import { useInversiones } from "./BotonInversion";
+import { cn } from "@/lib/utils";
 import { Buscador } from "./Buscador";
+import { Optimizador } from "./Optimizador";
+import { SelectorPortafolio } from "./SelectorPortafolio";
+import { usePortafolios } from "./usePortafolios";
 
 export type AccionInversion = Pick<
   FilaFicha,
   "ticker" | "simbolo" | "nombre" | "precio" | "variacion" | "aproximada" | "motivo"
 > & { clave: ClaveInversion; mercado: MercadoId; nombreCorto: string };
 
+export interface Elegida {
+  inversion: Inversion;
+  accion: AccionInversion;
+}
+
 const PASOS = [
-  ["Busca", "Escribe el nombre de una empresa en la lupa, por ejemplo Nvidia o Falabella."],
-  ["Agrega", "Toca “Agregar”. También sale ese botón al tocar una acción en los mapas."],
-  ["Mira tu riesgo", "Con dos o más acciones ves cuánto se compensan entre ellas."],
+  ["Agrega acciones", "Búscalas en la lupa, por ejemplo Nvidia o Falabella, y toca “Agregar”."],
+  ["Pon cuánto tienes", "El monto en pesos de cada una. Es opcional."],
+  ["Optimiza", "Con dos o más acciones puedes ver cómo bajar el riesgo del portafolio."],
 ] as const;
 
-function ComoAgregar() {
+function ComoEmpezar() {
   return (
-    <section aria-label="Cómo agregar acciones">
-      <h2 className="text-lg font-semibold text-text">Cómo agregar acciones</h2>
+    <section aria-label="Cómo crear tu portafolio">
+      <h2 className="text-lg font-semibold text-text">Crea tu portafolio en tres pasos</h2>
       <ol className="mt-3 grid gap-x-8 gap-y-4 md:grid-cols-3">
         {PASOS.map(([titulo, texto], i) => (
           <li key={titulo} className="flex gap-3">
@@ -53,15 +66,38 @@ function ComoAgregar() {
   );
 }
 
-function Fila({
-  accion,
-  inversion,
-  total,
-}: {
-  accion: AccionInversion;
-  inversion: Inversion;
-  total: number;
-}) {
+/** Total del portafolio y cuánto cambió en la última jornada. */
+function Resumen({ elegidas, dolar }: { elegidas: readonly Elegida[]; dolar: number | null }) {
+  const total = elegidas.reduce((s, e) => s + (e.inversion.monto ?? 0), 0);
+  if (total === 0) return null;
+  const cambio = cambioUltimaJornada(
+    elegidas.map(({ inversion, accion }) => ({
+      monto: inversion.monto,
+      variacion: accion.variacion,
+      enDolares: accion.mercado === "internacional",
+    })),
+    dolar,
+  );
+  return (
+    <div>
+      <p className="text-4xl font-semibold tracking-tight text-text tabular-nums">
+        {formatearPrecio(total, "CLP", 0)}
+      </p>
+      {cambio && (
+        <p className="mt-1 text-md text-text-muted tabular-nums">
+          <span className={cn("font-medium", claseVariacion(cambio.variacion))}>
+            {cambio.cambio < 0 ? "−" : "+"}
+            {formatearPrecio(Math.abs(cambio.cambio), "CLP", 0)} (
+            {formatearVariacion(cambio.variacion)})
+          </span>{" "}
+          en la última jornada
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Fila({ accion, inversion, total }: Elegida & { total: number }) {
   const { clave, monto } = inversion;
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 border-b border-border py-2.5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_16rem_7rem_auto] md:gap-x-6">
@@ -116,48 +152,54 @@ function Fila({
   );
 }
 
-/** Buscador, lista y riesgo de las acciones que cada persona eligió en su dispositivo. */
-export function MisInversiones({ acciones }: { acciones: readonly AccionInversion[] }) {
-  const lista = useInversiones();
-  const elegidas = (lista ?? []).flatMap((inversion) => {
+/** Portafolios de la persona, en su dispositivo: buscador, acciones, optimizador y CAPM. */
+export function MisInversiones({
+  acciones,
+  dolar,
+}: {
+  acciones: readonly AccionInversion[];
+  /** Variación del dólar en la última jornada. */
+  dolar: number | null;
+}) {
+  const portafolios = usePortafolios();
+  if (portafolios === null) {
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Cargando tus portafolios"
+        className="h-64 animate-pulse rounded-lg bg-surface-2"
+      />
+    );
+  }
+  const activo = portafolioActivo(portafolios);
+  const elegidas = activo.inversiones.flatMap((inversion) => {
     const accion = acciones.find((a) => a.clave === inversion.clave);
     return accion ? [{ inversion, accion }] : [];
   });
   const total = elegidas.reduce((s, e) => s + (e.inversion.monto ?? 0), 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="max-w-2xl">
-        <Buscador acciones={acciones} />
+    <div className="flex flex-col gap-5">
+      <SelectorPortafolio portafolios={portafolios} />
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
+        <Resumen elegidas={elegidas} dolar={dolar} />
+        <div className="w-full max-w-2xl">
+          <Buscador key={activo.id} acciones={acciones} />
+        </div>
       </div>
-      {lista === null ? (
-        <div
-          aria-busy="true"
-          aria-label="Cargando tu lista"
-          className="h-48 animate-pulse rounded-lg bg-surface-2"
-        />
-      ) : elegidas.length === 0 ? (
-        <ComoAgregar />
+      {elegidas.length === 0 ? (
+        <ComoEmpezar />
       ) : (
-        <>
-          <Panel
-            titulo={`${elegidas.length} ${elegidas.length === 1 ? "acción" : "acciones"} en tu lista`}
-            acciones={
-              total > 0 && (
-                <span className="text-sm text-text-muted tabular-nums">
-                  Total {formatearPrecio(total, "CLP", 0)}
-                </span>
-              )
-            }
+        <Optimizador key={activo.id} nombre={activo.nombre} elegidas={elegidas}>
+          <ul
+            aria-label={`Acciones de ${activo.nombre}`}
+            className="rounded-lg border border-border bg-surface px-4 py-1"
           >
-            <ul className="-my-2.5">
-              {elegidas.map((e) => (
-                <Fila key={e.inversion.clave} {...e} total={total} />
-              ))}
-            </ul>
-          </Panel>
-          <AnalisisRiesgo elegidas={elegidas} />
-        </>
+            {elegidas.map((e) => (
+              <Fila key={e.inversion.clave} {...e} total={total} />
+            ))}
+          </ul>
+        </Optimizador>
       )}
     </div>
   );
