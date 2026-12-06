@@ -320,6 +320,16 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   bolsa salía inflado. Sigue usando las empresas actuales del índice.
 - La TPM está en `src/config/tasas.ts`: no hay una fuente gratuita y estable que la entregue sin registro.
 
+### D41 · Mis inversiones se muda a Cumbre (2026-12-06)
+
+- El optimizador necesitaba explicar qué hace antes de pedir acciones, y en una pestaña del screener
+  quedaba corto. Pasa a un sitio propio, Cumbre (`andes-portafolio.vercel.app`, repositorio aparte).
+- Andes sigue siendo la fuente de datos: Cumbre pide `/api/cotizaciones` y `/api/retornos` desde su
+  servidor, así que esas rutas son un contrato público y no deben cambiar de forma sin avisar.
+- El menú y la tecla M llevan a Cumbre; `/mis-inversiones` redirige ahí. El botón de la ficha abre Cumbre
+  con `?agregar=mercado:TICKER` y la acción queda en el portafolio activo de ese sitio.
+- Los portafolios guardados en este dominio no se traspasan todavía (pendiente en Cumbre).
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

@@ -51,9 +51,9 @@ const METODOLOGIA = [
       "Se muestra el precio de la propia acción, también el de antes de la apertura y después del cierre, comparado con el último cierre de la bolsa. No se usan sus futuros porque se transan muy poco y su último precio puede tener días, ni los ETF de una sola acción, porque la mayoría multiplica el movimiento por dos.",
   },
   {
-    titulo: "Mis inversiones: CAPM y optimizador",
+    titulo: "Mis inversiones: ahora en Cumbre",
     texto:
-      "Usa retornos semanales de casi 3 años, con dividendos. El CAPM compara cada acción con su bolsa: el S&P 500, o las acciones del MSCI IPSA según su tamaño. La beta mide cuánto la sigue, y lo que le correspondía rendir es la tasa sin riesgo más beta por lo que la bolsa rindió sobre esa tasa. La tasa es la TPM del Banco Central en Chile y las letras a 13 semanas en EE.UU. El alfa es la diferencia con lo que rindió.",
+      "El CAPM y el optimizador de portafolios se mudaron a Cumbre (andes-portafolio.vercel.app), el sitio hermano de Andes, que usa los mismos datos. Usa retornos semanales de casi 3 años, con dividendos. El CAPM compara cada acción con su bolsa: el S&P 500, o las acciones del MSCI IPSA según su tamaño. La beta mide cuánto la sigue, y lo que le correspondía rendir es la tasa sin riesgo más beta por lo que la bolsa rindió sobre esa tasa. La tasa es la TPM del Banco Central en Chile y las letras a 13 semanas en EE.UU. El alfa es la diferencia con lo que rindió.",
   },
   {
     titulo: "Cómo optimiza un portafolio",

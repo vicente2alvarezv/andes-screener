@@ -18,7 +18,9 @@ export function AtajosTeclado() {
       const destino = hrefSeccion(seccion, params);
       if (destino === `${window.location.pathname}${window.location.search}`) return;
       evento.preventDefault();
-      router.push(destino);
+      // Mis inversiones está en otro sitio (Cumbre): ahí se navega como con un enlace normal.
+      if (/^https?:/.test(destino)) window.location.assign(destino);
+      else router.push(destino);
     }
 
     window.addEventListener("keydown", alPresionar);

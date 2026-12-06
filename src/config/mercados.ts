@@ -59,13 +59,21 @@ export function esMercadoId(valor: unknown): valor is MercadoId {
 }
 
 /** Lista propia de cada persona, en el mismo menú. */
+/** Cumbre: el sitio hermano donde vive el optimizador de portafolios (D41). */
+export const CUMBRE_URL = "https://andes-portafolio.vercel.app";
+
+/** "Mis inversiones" lleva a Cumbre; `/mis-inversiones` redirige ahí para los enlaces antiguos. */
 export const INVERSIONES = {
   id: "inversiones",
   nombre: "Mis inversiones",
-  titulo: "Mis inversiones",
-  ruta: "/mis-inversiones",
+  titulo: "Mis inversiones en Cumbre",
+  ruta: `${CUMBRE_URL}/portafolio`,
   atajo: "m",
 } as const;
+
+/** Abre Cumbre con una acción ya agregada al portafolio. */
+export const enlaceAgregar = (clave: string) =>
+  `${INVERSIONES.ruta}?agregar=${encodeURIComponent(clave)}`;
 
 /** Opciones del menú principal. */
 export type OpcionMenuId = SeccionId | typeof INVERSIONES.id;
