@@ -7,8 +7,11 @@ Santiago, MSCI IPSA) e Internacional (mayores empresas del S&P 500 y Nasdaq), co
 calor por sector, rankings, tabla filtrable, indicadores y noticias, todo controlado por un
 selector de periodo global.
 
-> **Estado:** en construcción, Fase 0 de 7 completa (estructura, diseño base y navegación).
-> Todavía no muestra datos de mercado. Ver [`PLAN.md`](PLAN.md).
+**[Abrir Andes Screener →](https://andes-screener.vercel.app)**
+
+> **Estado:** publicado y con datos reales de Chile y EE.UU.: mapa de calor 3D por sector,
+> rankings, movimientos inusuales, indicadores, análisis del dólar, ficha de cada acción y
+> noticias. Lo que viene está en [`PLAN.md`](PLAN.md).
 
 ## Principios
 
@@ -18,14 +21,14 @@ selector de periodo global.
 
 ## Stack
 
-| Capa                      | Tecnología                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| Framework                 | Next.js 16 (App Router, Cache Components, Partial Prefetching), React 19, TypeScript estricto |
-| Estilos                   | Tailwind CSS 4, shadcn/ui (Radix) con tokens propios en OKLCH                                 |
-| Datos (próximas fases)    | Supabase (Postgres + RLS), Zod, TanStack Query y Table                                        |
-| Gráficos (próximas fases) | D3 (`d3-hierarchy`), TradingView Lightweight Charts, SVG propio                               |
-| Calidad                   | Vitest, Playwright, ESLint, Prettier                                                          |
-| Deploy                    | Vercel + GitHub Actions para jobs programados                                                 |
+| Capa      | Tecnología                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------- |
+| Framework | Next.js 16 (App Router, Cache Components, Partial Prefetching), React 19, TypeScript estricto |
+| Estilos   | Tailwind CSS 4, shadcn/ui (Radix) con tokens propios en OKLCH                                 |
+| Datos     | Yahoo Finance (`yahoo-finance2`) validado con Zod y en caché; noticias por RSS                |
+| Gráficos  | Three.js (mapa de calor 3D), D3 (`d3-hierarchy`), SVG propio                                  |
+| Calidad   | Vitest, Playwright, ESLint, Prettier                                                          |
+| Deploy    | Vercel                                                                                        |
 
 ## Correrlo localmente
 
