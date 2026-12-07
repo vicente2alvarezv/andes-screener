@@ -14,8 +14,15 @@ export function colorCelda(valorIntensidad: number | null): string {
   if (valorIntensidad === null) return "var(--heat-sin-dato)";
   const porcentaje = Math.round(Math.abs(valorIntensidad) * 100);
   const tono = valorIntensidad >= 0 ? "var(--heat-pos)" : "var(--heat-neg)";
-  return `color-mix(in oklch, ${tono} ${porcentaje}%, var(--heat-neutral))`;
+  return mezclarColor(tono, porcentaje);
 }
+
+/**
+ * Mezcla en oklab, no en oklch: entre el rojo (tono 25) y el gris azulado (tono 255) oklch toma el
+ * camino corto del círculo de tonos y pasa por el morado (D45).
+ */
+export const mezclarColor = (tono: string, porcentaje: number) =>
+  `color-mix(in oklab, ${tono} ${porcentaje}%, var(--heat-neutral))`;
 
 export interface EntradaMapa {
   id: string;

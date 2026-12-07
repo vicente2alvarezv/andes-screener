@@ -1,11 +1,14 @@
 import { cacheLife } from "next/cache";
 import { UNIVERSO_CHILE } from "@/config/universo-chile";
 import { UNIVERSO_USA } from "@/config/universo-usa";
+import { MIN_ACCIONES_MAPA } from "@/config/fondos";
 import {
+  carterasDeAcciones,
   inversionesDeFondo,
   porPais,
   resumirFondos,
   type InversionFondo,
+  type PesoAccion,
   type ResumenFondo,
   type Universos,
 } from "@/lib/calculos/fondos";
@@ -103,6 +106,21 @@ export async function obtenerListaFondos(): Promise<ListaFondos> {
   vidaFondos();
   const { periodo, filas, fichas } = await ultimaCartera();
   return { periodo, fuente: FUENTE_FONDOS, fondos: resumirFondos(filas, fichas) };
+}
+
+export interface GaleriaFondos extends ListaFondos {
+  /** Acciones chilenas de los fondos que traen mapa en miniatura. */
+  carteras: Record<string, PesoAccion[]>;
+}
+
+/** Todos los fondos y, para los que tienen acciones chilenas, su cartera de acciones. */
+export async function obtenerGaleriaFondos(): Promise<GaleriaFondos> {
+  "use cache: remote";
+  vidaFondos();
+  const { periodo, filas, fichas } = await ultimaCartera();
+  const fondos = resumirFondos(filas, fichas);
+  const conMapa = new Set(fondos.filter((f) => f.acciones >= MIN_ACCIONES_MAPA).map((f) => f.run));
+  return { periodo, fuente: FUENTE_FONDOS, fondos, carteras: carterasDeAcciones(filas, conMapa) };
 }
 
 /** `null` si no hay un fondo con ese RUN en la cartera del mes. */

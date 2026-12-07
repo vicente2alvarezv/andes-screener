@@ -24,6 +24,11 @@ const FUENTES = [
     uso: "Noticias económicas, con enlace al medio.",
     nota: "Solo se muestran titular, medio y hora. Los feeds se revisan cada 5 minutos.",
   },
+  {
+    nombre: "Comisión para el Mercado Financiero (CMF)",
+    uso: "Cartera mensual de inversiones de cada fondo mutuo (nacional y extranjera), nombre completo y administradora.",
+    nota: "Es la cartera al cierre de cada mes, que los fondos informan en los primeros días del mes siguiente. Se revisa una vez al día.",
+  },
 ] as const;
 
 const METODOLOGIA = [
@@ -59,6 +64,11 @@ const METODOLOGIA = [
     titulo: "Cómo optimiza un portafolio",
     texto:
       "Solo reparte entre las acciones que elegiste. “Menos riesgo propio” minimiza lo que no explican las dos bolsas ni el dólar; “Menos variación” minimiza la varianza total; “Riesgo parejo” iguala el aporte de cada acción. Todo en pesos y con covarianzas ajustadas (Ledoit-Wolf). “¿Habría funcionado?” elige la mezcla sin mirar el último año y después la mide en él. Una acción con menos de un año de historia no entra. Se calcula en tu dispositivo: tus acciones y montos no se envían. Describe el pasado: no proyecta rentabilidades ni recomienda comprar o vender.",
+  },
+  {
+    titulo: "Fondos mutuos",
+    texto:
+      "Se agrupan por RUN, que es único, y se suman las filas repetidas de un mismo instrumento. El mapa de cada fondo muestra sus acciones chilenas: el tamaño es su peso en la cartera informada y el color, la variación de hoy de cada acción. La cifra “sus acciones chilenas hoy” promedia esas variaciones según la cartera del cierre de mes; no es la rentabilidad del fondo, que además tiene bonos, caja y comisiones, y pudo cambiar su cartera desde entonces. “Contra el IPSA” compara el reparto de sus acciones chilenas con el del ETF It Now MSCI IPSA, que replica el índice: la coincidencia es la suma de los pesos que tienen en común. Los grupos de la galería (acciones chilenas, mixtos, bonos y depósitos, inversión extranjera) los arma Andes con la cartera; no son las categorías oficiales de cada fondo.",
   },
   {
     titulo: "Hora de actualización",

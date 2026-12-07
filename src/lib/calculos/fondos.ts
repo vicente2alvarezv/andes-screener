@@ -151,3 +151,107 @@ export function porPais(
     .map(([pais, porcentaje]) => ({ pais, porcentaje: redondear(porcentaje) }))
     .sort((a, b) => b.porcentaje - a.porcentaje);
 }
+
+/** Una acción chilena dentro de un fondo: su nemotécnico y su % sobre el activo del fondo. */
+export interface PesoAccion {
+  ticker: string;
+  porcentaje: number;
+}
+
+/**
+ * Acciones chilenas de cada fondo pedido, sumando filas repetidas, de mayor a menor. Es lo que
+ * dibujan los mapas en miniatura de la galería.
+ */
+export function carterasDeAcciones(
+  filas: readonly FilaCartera[],
+  runs: ReadonlySet<string>,
+): Record<string, PesoAccion[]> {
+  const suma = new Map<string, Map<string, number>>();
+  for (const f of filas) {
+    if (f.archivo !== "NACI" || grupoDeTipo(f.tipo) !== "acciones" || !runs.has(f.run)) continue;
+    const delFondo = suma.get(f.run) ?? new Map<string, number>();
+    delFondo.set(f.nemotecnico, (delFondo.get(f.nemotecnico) ?? 0) + f.porcentaje);
+    suma.set(f.run, delFondo);
+  }
+  return Object.fromEntries(
+    [...suma].map(([run, acciones]) => [
+      run,
+      [...acciones]
+        .filter(([, p]) => p > 0)
+        .map(([ticker, p]) => ({ ticker, porcentaje: redondear(p, 3) }))
+        .sort((a, b) => b.porcentaje - a.porcentaje),
+    ]),
+  );
+}
+
+/** Grupos de la galería, armados por Andes con la cartera informada (no son categorías de la CMF). */
+export const CATEGORIAS_FONDO = [
+  { id: "acciones-chile", nombre: "Acciones chilenas" },
+  { id: "mixto", nombre: "Mixtos" },
+  { id: "deuda", nombre: "Bonos y depósitos" },
+  { id: "extranjero", nombre: "Inversión extranjera" },
+] as const;
+export type CategoriaFondo = (typeof CATEGORIAS_FONDO)[number]["id"];
+
+/** Desde qué % un grupo define al fondo. */
+export const UMBRAL_CATEGORIA = { accionesChile: 60, extranjero: 50, deuda: 60 } as const;
+
+export function categoriaFondo(
+  f: Pick<ResumenFondo, "acciones" | "extranjero" | "totalPorTipo">,
+): CategoriaFondo {
+  if (f.acciones >= UMBRAL_CATEGORIA.accionesChile) return "acciones-chile";
+  if (f.extranjero >= UMBRAL_CATEGORIA.extranjero) return "extranjero";
+  if (f.totalPorTipo.bonos + f.totalPorTipo.depositos >= UMBRAL_CATEGORIA.deuda) return "deuda";
+  return "mixto";
+}
+
+/**
+ * Cuánto se movieron hoy las acciones chilenas del fondo, ponderadas por su peso en la cartera
+ * informada. No es la rentabilidad del fondo: ignora bonos, caja, comisiones y lo que compró o
+ * vendió desde el cierre de mes. `cubre` es la fracción del peso en acciones que tiene variación.
+ */
+export function movimientoPonderado(
+  acciones: readonly PesoAccion[],
+  variaciones: ReadonlyMap<string, number | null>,
+): { variacion: number; cubre: number } | null {
+  let conDato = 0;
+  let suma = 0;
+  let total = 0;
+  for (const a of acciones) {
+    total += a.porcentaje;
+    const v = variaciones.get(a.ticker);
+    if (v == null) continue;
+    conDato += a.porcentaje;
+    suma += v * a.porcentaje;
+  }
+  return conDato > 0 ? { variacion: suma / conDato, cubre: conDato / total } : null;
+}
+
+export interface DiferenciaIndice {
+  ticker: string;
+  /** Peso dentro de las acciones chilenas del fondo y del índice, como fracción. */
+  fondo: number;
+  indice: number;
+}
+
+const normalizar = (acciones: readonly PesoAccion[]) => {
+  const total = acciones.reduce((s, a) => s + a.porcentaje, 0);
+  return new Map(acciones.map((a) => [a.ticker, total > 0 ? a.porcentaje / total : 0]));
+};
+
+/**
+ * Compara las acciones chilenas del fondo con las del índice, cada una sobre su propio total.
+ * `coincidencia` es la parte común (suma de los mínimos): 1 = mismo reparto que el índice.
+ */
+export function compararConIndice(
+  fondo: readonly PesoAccion[],
+  indice: readonly PesoAccion[],
+): { coincidencia: number; diferencias: DiferenciaIndice[] } {
+  const f = normalizar(fondo);
+  const i = normalizar(indice);
+  const diferencias = [...new Set([...f.keys(), ...i.keys()])]
+    .map((ticker) => ({ ticker, fondo: f.get(ticker) ?? 0, indice: i.get(ticker) ?? 0 }))
+    .sort((a, b) => Math.abs(b.fondo - b.indice) - Math.abs(a.fondo - a.indice));
+  const coincidencia = diferencias.reduce((s, d) => s + Math.min(d.fondo, d.indice), 0);
+  return { coincidencia, diferencias };
+}

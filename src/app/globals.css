@@ -40,6 +40,16 @@
   --heat-neg: oklch(0.5 0.16 25);
   --heat-sin-dato: oklch(0.24 0.012 255);
 
+  /* Fondos mutuos: mezcla por tipo de instrumento y comparación con el IPSA (D45). Nunca verde ni
+     rojo, que en Andes significan sube y baja. */
+  --mezcla-acciones: var(--accent);
+  --mezcla-bonos: oklch(0.64 0.08 200);
+  --mezcla-depositos: oklch(0.52 0.04 255);
+  --mezcla-fondos: oklch(0.62 0.1 300);
+  --mezcla-otros: oklch(0.38 0.01 255);
+  --fondo-sobre: oklch(0.55 0.13 250);
+  --fondo-bajo: oklch(0.58 0.11 75);
+
   --radius: 0.5rem;
   --header-height: 3.75rem;
 
@@ -89,6 +99,13 @@
   --heat-pos: oklch(0.76 0.13 155);
   --heat-neg: oklch(0.76 0.12 25);
   --heat-sin-dato: oklch(0.96 0.004 255);
+
+  --mezcla-bonos: oklch(0.6 0.08 200);
+  --mezcla-depositos: oklch(0.72 0.04 255);
+  --mezcla-fondos: oklch(0.58 0.11 300);
+  --mezcla-otros: oklch(0.86 0.008 255);
+  --fondo-sobre: oklch(0.72 0.1 250);
+  --fondo-bajo: oklch(0.8 0.1 80);
 }
 
 @theme inline {

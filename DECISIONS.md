@@ -374,6 +374,33 @@ acciones, extranjero }] }`. `acciones` es el % en acciones **chilenas** (las que
     solo si vienen como "TICKER US …"); si no, `null`. 404 si el RUN no está en la cartera del mes.
   - 502 con un mensaje si la CMF no responde. Caché de un día (la fuente cambia una vez al mes).
 - El país es el del emisor: un ETF irlandés que invierte en Asia cuenta como Irlanda (IE).
+- El archivo de un mes crece en sus primeros días, a medida que los fondos informan: el de noviembre
+  pasó de 403 a 412 fondos durante el 7 de diciembre. Por eso la caché dura un día y no un mes.
+
+### D45 · Sección Fondos mutuos: galería, ficha y "Contra el IPSA" **(aprobada, 2026-12-07)**
+
+- Se mostraron tres propuestas con datos reales (ficha, galería y contra el IPSA). La persona eligió
+  la galería como entrada y, al abrir un fondo, la ficha y debajo la comparación con el IPSA. Pidió
+  que se pueda buscar.
+- `/fondos`: buscador (nombre, administradora o RUN, sin tildes), grupos armados por Andes con la
+  cartera (acciones chilenas ≥ 60 %, inversión extranjera ≥ 50 %, bonos y depósitos ≥ 60 %, el resto
+  mixtos) y tarjetas con un mapa en miniatura si el fondo tiene ≥ 20 % en acciones chilenas. La
+  búsqueda y el grupo quedan en la URL (`?q=`, `?tipo=`).
+- `/fondos/RUN`: mapa de calor de sus acciones chilenas (tamaño = % del fondo, color = variación de
+  hoy, mismos colores y umbral que el mapa del mercado en 1D), mezcla por tipo, país del emisor, sus
+  10 inversiones más grandes y "Contra el IPSA": mapa pintado por diferencia de peso en puntos
+  porcentuales (azul más, ocre menos; nunca verde o rojo, que significan sube o baja), coincidencia
+  con el ETF It Now MSCI IPSA (suma de mínimos de los pesos, ambos sobre sus acciones chilenas) y las
+  ocho mayores diferencias. Tocar una acción abre su ficha, como en el mercado.
+- "Sus acciones chilenas hoy" promedia la variación de sus acciones según la cartera informada. Se
+  dice en pantalla que no es la rentabilidad del fondo. Toda página dice de qué fecha es la cartera y
+  que no es una recomendación.
+- Menú: quinta opción "Fondos" (tecla O). Bajo 360 px "Mis inversiones" se acorta a "Invertir" para
+  que quepan las cinco. El menú lee la ruta dentro de un límite de Suspense: `/fondos/[run]` es la
+  primera ruta con un segmento variable y la ruta solo se conoce al visitar.
+- `colorCelda` mezcla ahora en oklab: en oklch, entre el rojo (tono 25) y el gris azulado (tono 255),
+  el camino corto del círculo de tonos pasaba por el morado. Solo afecta al mapa plano de respaldo; el
+  Relieve 3D tiene su propio pintor.
 
 ## Convenciones de código
 

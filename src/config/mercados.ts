@@ -50,6 +50,15 @@ export const FUTUROS = {
   atajo: "f",
 } as const;
 
+/** Fondos mutuos chilenos: qué hay dentro de cada uno, según la cartera informada a la CMF (D45). */
+export const FONDOS = {
+  id: "fondos",
+  nombre: "Fondos",
+  titulo: "Fondos mutuos",
+  ruta: "/fondos",
+  atajo: "o",
+} as const;
+
 export type SeccionId = MercadoId | typeof FUTUROS.id;
 
 export const MERCADO_POR_DEFECTO: MercadoId = "chile";
@@ -76,10 +85,16 @@ export const enlaceAgregar = (clave: string) =>
   `${INVERSIONES.ruta}?agregar=${encodeURIComponent(clave)}`;
 
 /** Opciones del menú principal. */
-export type OpcionMenuId = SeccionId | typeof INVERSIONES.id;
+export type OpcionMenuId = SeccionId | typeof FONDOS.id | typeof INVERSIONES.id;
 
 /** Devuelve el mercado al que pertenece una ruta (`/chile/SQM-B` → `chile`). */
 export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
   const primerSegmento = pathname?.split("/")[1];
   return esMercadoId(primerSegmento) ? primerSegmento : null;
+}
+
+/** Qué opción del menú corresponde a una ruta (`/fondos/8142` → Fondos). */
+export function opcionDesdeRuta(ruta: string | null): OpcionMenuId | null {
+  if (ruta === FONDOS.ruta || ruta?.startsWith(FONDOS.ruta + "/")) return FONDOS.id;
+  return [FUTUROS, INVERSIONES].find((s) => s.ruta === ruta)?.id ?? mercadoDesdeRuta(ruta);
 }

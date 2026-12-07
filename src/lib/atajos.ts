@@ -1,4 +1,11 @@
-import { FUTUROS, INVERSIONES, MERCADO_IDS, MERCADOS, type OpcionMenuId } from "@/config/mercados";
+import {
+  FONDOS,
+  FUTUROS,
+  INVERSIONES,
+  MERCADO_IDS,
+  MERCADOS,
+  type OpcionMenuId,
+} from "@/config/mercados";
 
 /** ¿El foco está en un lugar donde la persona escribe texto? */
 export function esCampoEditable(target: EventTarget | null): boolean {
@@ -18,7 +25,7 @@ type EventoTeclado = Pick<
 >;
 
 /**
- * Traduce una tecla a una sección (`c` → Chile, `i` → Estados Unidos, `f` → Futuros, `m` → Mis inversiones).
+ * Traduce una tecla a una sección (`c` → Chile, `i` → Estados Unidos, `f` → Futuros, `o` → Fondos, `m` → Mis inversiones).
  * Ignora combinaciones con modificadores para no pisar atajos del navegador
  * (Ctrl+C, Cmd+I…) y cualquier tecla mientras se escribe en un campo.
  */
@@ -29,6 +36,7 @@ export function seccionDesdeAtajo(evento: EventoTeclado): OpcionMenuId | null {
 
   const tecla = evento.key.toLowerCase();
   if (tecla === FUTUROS.atajo) return FUTUROS.id;
+  if (tecla === FONDOS.atajo) return FONDOS.id;
   if (tecla === INVERSIONES.atajo) return INVERSIONES.id;
   return MERCADO_IDS.find((id) => MERCADOS[id].atajo === tecla) ?? null;
 }
