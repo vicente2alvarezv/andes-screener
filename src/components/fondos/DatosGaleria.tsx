@@ -7,6 +7,7 @@ import { textoMesLargo } from "@/lib/afp-vista";
 import { administradoraCorta, celdasHoy, nombreFondoVisible } from "@/lib/fondos-vista";
 import { RefrescoAutomatico } from "@/components/mercado/RefrescoAutomatico";
 import { AvisoCartera } from "./AvisoCartera";
+import { DatosRanking } from "./DatosRanking";
 import { cotizacionesDe, variacionesDe } from "./datos-comunes";
 import { GaleriaFondos, type TarjetaFondo } from "./GaleriaFondos";
 
@@ -76,7 +77,14 @@ export async function DatosGaleria() {
       <AvisoCartera periodo={galeria.periodo} url={galeria.fuente.url} atrasados={atrasados} />
       {/* El buscador lee la URL: necesita su propio límite de Suspense. */}
       <Suspense fallback={null}>
-        <GaleriaFondos tarjetas={[...tarjetas, ...sinCartera]} />
+        <GaleriaFondos
+          tarjetas={[...tarjetas, ...sinCartera]}
+          ranking={
+            <Suspense fallback={<div className="h-40 animate-pulse rounded-lg bg-surface" />}>
+              <DatosRanking />
+            </Suspense>
+          }
+        />
       </Suspense>
       <p className="max-w-3xl text-xs text-text-subtle">
         El color de cada mapa es la variación de hoy de cada acción. El porcentaje de la tarjeta

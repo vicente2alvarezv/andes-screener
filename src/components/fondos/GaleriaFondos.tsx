@@ -92,7 +92,14 @@ function Tarjeta({ t }: { t: TarjetaFondo }) {
 }
 
 /** Galería de fondos: buscador, grupos y tarjetas con mapa. Lee y escribe `?q=` y `?tipo=`. */
-export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] }) {
+export function GaleriaFondos({
+  tarjetas,
+  ranking,
+}: {
+  tarjetas: readonly TarjetaFondo[];
+  /** Ranking de rentabilidad: se muestra mientras no se busca nada. */
+  ranking?: React.ReactNode;
+}) {
   const params = useSearchParams();
   const [consulta, setConsulta] = useState(params.get("q") ?? "");
   const tipoInicial = params.get("tipo");
@@ -168,6 +175,8 @@ export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] 
           </button>
         )}
       </div>
+
+      {!texto && ranking}
 
       {texto ? (
         <p role="status" className="text-sm text-text-muted">

@@ -30,6 +30,11 @@ const FUENTES = [
     nota: "Es la cartera al cierre de cada mes, que los fondos informan en los primeros días del mes siguiente. Se revisa una vez al día.",
   },
   {
+    nombre: "Asociación de Fondos Mutuos (AAFM), con datos de RiskAmerica",
+    uso: "Rentabilidad de cada fondo mutuo en el mes, 3 meses, 6 meses y 1 año, para el ranking de la galería de fondos.",
+    nota: "Es la que muestra su comparador público. Se usa la serie de entrada de cada fondo (sin APV, institucionales ni montos mínimos altos), neta de comisiones y en su moneda. Se revisa una vez al día.",
+  },
+  {
     nombre: "Superintendencia de Pensiones (SP)",
     uso: "Valor cuota y patrimonio diario de los fondos A a E de cada AFP, su rentabilidad real mensual y su cartera agregada (Cuadro Nº 2).",
     nota: "Los valores cuota son los confirmados por la SP, que no confirma todas las AFP el mismo día. La rentabilidad es del último mes publicado y la cartera, del cierre del mes que la SP publicó hacia el día 10 del siguiente. Se revisa cada 6 horas.",

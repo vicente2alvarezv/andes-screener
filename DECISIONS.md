@@ -451,9 +451,29 @@ patrimonioComun, rentabilidad, cartera }] }] }`. `?afp=habitat` devuelve `afp` c
   una frase que explica qué mide cada uno. Los cambios salen del plato que ya calcula el mercado;
   6 meses (126 sesiones) se agregó como campo aparte de la pieza para no tocar el selector global
   ni el Relieve aprobado. Escala de color: la del mercado, y ±18 % para 6 meses.
-- Ranking de los fondos que más rentaron: pendiente de decidir la fuente. La CMF tiene el valor
-  cuota diario de cada fondo, pero su consulta pide reCAPTCHA (no se automatiza). El comparador de
-  la AAFM usa una API privada de un proveedor (Abaqus), sin documentación ni permiso de uso.
+- Ranking de los fondos que más rentaron: ver D48.
+
+### D48 · Ranking de fondos con la rentabilidad del comparador de la AAFM (2026-12-07, decidido por la persona)
+
+- La CMF publica el valor cuota diario de cada fondo, pero su consulta pide reCAPTCHA: no se
+  automatiza ni se salta. La única fuente gratis y completa es el comparador público de la AAFM
+  (fondosmutuos.aafm.cl), que lee una API sin clave (`api.dashboardffmm.abaqus.cl`) con datos de
+  RiskAmerica. No está documentada ni tiene permiso de uso explícito. Se le explicó a la persona y
+  respondió "Sí, úsala igual".
+- Cómo se usa con cuidado: se pide una vez al día (`"use cache: remote"`, revalidación 24 h), 10
+  pedidos a la vez, con un navegador común como User-Agent; se cita "AAFM, con datos de
+  RiskAmerica" con enlace al comparador. Si más del 10 % de los pedidos falla, o la API cambia de
+  forma (Zod), el ranking no se muestra y la galería sigue igual: nunca un orden sesgado.
+- Rentabilidad = la que publica el comparador para el valor cuota (neta de comisiones), en la moneda
+  del fondo. Periodos: mes en curso, 3 meses, 6 meses y 1 año.
+- Serie que representa al fondo: vigente, no APV ni institucional, con monto mínimo de hasta $5
+  millones o US$ 5.000; se prefiere la "A" y si no, la más antigua. Las series APV o
+  institucionales cobran menos y rentan más: mezclarlas haría ganar a fondos que una persona común
+  no puede comprar.
+- Solo entran fondos con cartera en Andes (cada fila abre su ficha). Se ordena, no se recomienda:
+  el pie lo dice, junto con que la rentabilidad pasada no asegura la futura.
+- Si la AAFM deja de responder o pide registrarse, se quita el ranking (un archivo:
+  `providers/aafm.ts`) y se evalúa otra fuente.
 
 ## Convenciones de código
 
