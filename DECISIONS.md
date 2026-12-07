@@ -334,6 +334,7 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 
 - `/api/velas?mercado=&accion=&dias=` entrega apertura, máximo, mínimo, cierre y volumen de hasta dos
   años, ajustados por dividendos con el mismo factor que el cierre. Es contrato público, como D41.
+- `/api/velas?serie=usdclp` entrega el dólar diario, para que Cumbre pase a pesos las acciones de EE.UU.
 - Una barra de Yahoo incoherente (máximo bajo la apertura o el cierre) o un día armado con barras
   intradía (D22) va sin apertura, máximo ni mínimo: se dibuja solo el cierre en vez de inventarlos.
 
