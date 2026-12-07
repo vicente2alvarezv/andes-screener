@@ -29,6 +29,7 @@ const pieza = (id: string, grupo: string, peso: number | null, cambio: number | 
   peso,
   variacion: PERIODOS.map(() => cambio),
   sorpresa: PERIODOS.map(() => null),
+  seisMeses: null,
 });
 
 describe("giro del plato", () => {

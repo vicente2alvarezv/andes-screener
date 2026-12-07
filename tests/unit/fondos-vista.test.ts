@@ -12,6 +12,7 @@ import {
   administradoraCorta,
   celdasContraIndice,
   celdasHoy,
+  celdasPeriodo,
   formatearPuntos,
   GRUPO_SIN_COTIZAR,
   nombreFondoVisible,
@@ -121,6 +122,7 @@ describe("sección Fondos", () => {
           simbolo: "CHILE.SN",
           variacion: -0.03,
           aproximada: false,
+          porPeriodo: { "1D": -0.03, "1S": 0.01, "1M": null, "3M": 0.2, "6M": 0.09, "1A": 0.5 },
         },
       ],
     ]);
@@ -139,6 +141,32 @@ describe("sección Fondos", () => {
     expect(chile!.etiqueta).toBe("−3,00%");
     expect(otra).toMatchObject({ grupo: GRUPO_SIN_COTIZAR, simbolo: null, etiqueta: "—" });
     expect(otra!.color).toBe(colorCelda(null));
+  });
+
+  it("pinta otros periodos con su propia escala y sin dato en gris", () => {
+    const cotizaciones = new Map<string, CotizacionHoy>([
+      [
+        "CHILE",
+        {
+          nombreCorto: "Banco de Chile",
+          sector: "Financiero",
+          simbolo: "CHILE.SN",
+          variacion: -0.03,
+          aproximada: true,
+          porPeriodo: { "1D": -0.03, "1S": 0.01, "1M": null, "3M": 0.2, "6M": 0.09, "1A": 0.5 },
+        },
+      ],
+    ]);
+    const acciones = [{ ticker: "CHILE", porcentaje: 10 }];
+    // 6 meses satura en ±18 %: +9 % es la mitad del verde.
+    expect(celdasPeriodo(acciones, cotizaciones, "6M")[0]).toMatchObject({
+      etiqueta: "+9,00%",
+      color: colorCelda(0.5),
+    });
+    expect(celdasPeriodo(acciones, cotizaciones, "1M")[0]!.color).toBe(colorCelda(null));
+    // Solo el cierre de hoy puede venir aproximado.
+    expect(celdasPeriodo(acciones, cotizaciones, "1D")[0]!.etiqueta).toBe("≈−3,00%");
+    expect(celdasPeriodo(acciones, cotizaciones, "1A")[0]!.etiqueta).toBe("+50,00%");
   });
 
   it("marca en puntos porcentuales cuánto más o menos pesa que en el IPSA", () => {

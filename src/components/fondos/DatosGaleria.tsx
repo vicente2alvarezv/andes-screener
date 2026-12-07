@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { categoriaFondo, movimientoPonderado } from "@/lib/calculos/fondos";
 import { obtenerGaleriaFondos } from "@/lib/datos/fondos";
 import { obtenerMercado } from "@/lib/datos/mercado";
+import { textoMesLargo } from "@/lib/afp-vista";
 import { administradoraCorta, celdasHoy, nombreFondoVisible } from "@/lib/fondos-vista";
 import { RefrescoAutomatico } from "@/components/mercado/RefrescoAutomatico";
 import { AvisoCartera } from "./AvisoCartera";
@@ -49,16 +50,33 @@ export async function DatosGaleria() {
       variacionHoy: acciones
         ? (movimientoPonderado(acciones, variaciones)?.variacion ?? null)
         : null,
+      aviso:
+        f.periodo && f.periodo !== galeria.periodo
+          ? `Cartera de ${textoMesLargo(f.periodo)}`
+          : null,
     };
   });
+  const sinCartera: TarjetaFondo[] = galeria.sinCartera.map((f) => ({
+    run: f.run,
+    nombre: nombreFondoVisible(f.nombreLargo),
+    administradora: administradoraCorta(f.administradora),
+    categoria: "mixto",
+    acciones: 0,
+    totalPorTipo: { acciones: 0, bonos: 0, depositos: 0, fondos: 0, otros: 0 },
+    celdas: null,
+    variacionHoy: null,
+    aviso: null,
+    sinCartera: true,
+  }));
+  const atrasados = galeria.fondos.filter((f) => f.periodo !== galeria.periodo).length;
 
   return (
     <div className="flex flex-col gap-4">
       <RefrescoAutomatico cadaSegundos={120} pronto={false} />
-      <AvisoCartera periodo={galeria.periodo} url={galeria.fuente.url} />
+      <AvisoCartera periodo={galeria.periodo} url={galeria.fuente.url} atrasados={atrasados} />
       {/* El buscador lee la URL: necesita su propio límite de Suspense. */}
       <Suspense fallback={null}>
-        <GaleriaFondos tarjetas={tarjetas} />
+        <GaleriaFondos tarjetas={[...tarjetas, ...sinCartera]} />
       </Suspense>
       <p className="max-w-3xl text-xs text-text-subtle">
         El color de cada mapa es la variación de hoy de cada acción. El porcentaje de la tarjeta

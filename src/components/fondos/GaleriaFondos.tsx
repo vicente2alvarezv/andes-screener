@@ -24,6 +24,10 @@ export interface TarjetaFondo {
   /** Mapa en miniatura; `null` si el fondo casi no tiene acciones chilenas. */
   celdas: Pick<CeldaPeso, "ticker" | "grupo" | "peso" | "color">[] | null;
   variacionHoy: number | null;
+  /** "Cartera de octubre" si su administradora aún no informa el último mes. */
+  aviso: string | null;
+  /** Fondo vigente sin ninguna cartera informada en los últimos meses: se puede buscar, no abrir. */
+  sinCartera?: boolean;
 }
 
 type Filtro = CategoriaFondo | "todos";
@@ -40,7 +44,20 @@ function principal(t: TarjetaFondo): string {
   return `${formatearNumero(valor, 0)}% ${NOMBRE_GRUPO[grupo as keyof TotalPorTipo].toLowerCase()}`;
 }
 
+function TarjetaSinCartera({ t }: { t: TarjetaFondo }) {
+  return (
+    <li className="flex h-full flex-col gap-2.5 rounded-lg border border-dashed border-border bg-surface p-3">
+      <div className="flex aspect-[300/132] items-center justify-center rounded-md bg-surface-2 p-3 text-center text-xs text-text-muted">
+        Aún no informa su cartera a la CMF
+      </div>
+      <span className="line-clamp-2 text-md leading-snug font-semibold text-text">{t.nombre}</span>
+      <span className="mt-auto truncate text-sm text-text-muted">{t.administradora ?? "—"}</span>
+    </li>
+  );
+}
+
 function Tarjeta({ t }: { t: TarjetaFondo }) {
+  if (t.sinCartera) return <TarjetaSinCartera t={t} />;
   return (
     <li>
       <Link
@@ -60,6 +77,7 @@ function Tarjeta({ t }: { t: TarjetaFondo }) {
         <span className="line-clamp-2 text-md leading-snug font-semibold text-text">
           {t.nombre}
         </span>
+        {t.aviso && <span className="text-xs text-text-subtle">{t.aviso}</span>}
         <span className="mt-auto flex items-end justify-between gap-3 text-sm">
           <span className="min-w-0 truncate text-text-muted">{t.administradora ?? "—"}</span>
           {t.variacionHoy !== null ? (
@@ -94,7 +112,7 @@ export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] 
 
   const conteos = useMemo(() => {
     const c = new Map<Filtro, number>([["todos", tarjetas.length]]);
-    for (const t of tarjetas) c.set(t.categoria, (c.get(t.categoria) ?? 0) + 1);
+    for (const t of tarjetas) if (!t.sinCartera) c.set(t.categoria, (c.get(t.categoria) ?? 0) + 1);
     return c;
   }, [tarjetas]);
 
@@ -108,7 +126,9 @@ export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] 
       });
     }
     const delGrupo =
-      filtro === "todos" ? [...tarjetas] : tarjetas.filter((t) => t.categoria === filtro);
+      filtro === "todos"
+        ? [...tarjetas]
+        : tarjetas.filter((t) => !t.sinCartera && t.categoria === filtro);
     return filtro === "acciones-chile"
       ? delGrupo.sort((a, b) => b.acciones - a.acciones)
       : delGrupo;

@@ -24,6 +24,8 @@ export interface ResumenFondo {
   acciones: number;
   /** % del activo en inversiones extranjeras (archivo EXTR). */
   extranjero: number;
+  /** Mes de su cartera ("2026-10"): puede ser anterior al último si la administradora aún no informa (D47). */
+  periodo?: string;
 }
 
 export interface InversionFondo {
@@ -64,6 +66,40 @@ export function claveDeFila(fila: FilaCartera, universos: Universos): ClaveInver
 
 const totalVacio = (): TotalPorTipo =>
   Object.fromEntries(TIPOS_INSTRUMENTO.map((t) => [t, 0])) as TotalPorTipo;
+
+export interface MesDeCartera {
+  /** "2026-11". */
+  periodo: string;
+  filas: readonly FilaCartera[];
+}
+
+/**
+ * La cartera más reciente de cada fondo. Las administradoras informan a la CMF en distintos días
+ * del mes: el 7 dic 2026 BICE aún no informaba noviembre y diez fondos suyos (Security Gold entre
+ * ellos) habían desaparecido de la lista. Cada fondo usa el último mes en que aparece; si hay
+ * listado de fondos vigentes, los que solo vienen en meses anteriores deben estar vigentes.
+ */
+export function ultimaCarteraPorFondo(
+  meses: readonly MesDeCartera[],
+  vigentes?: ReadonlySet<string>,
+): { filas: FilaCartera[]; periodoDe: Map<string, string> } {
+  const ordenados = [...meses].sort((a, b) => b.periodo.localeCompare(a.periodo));
+  const periodoDe = new Map<string, string>();
+  const filas: FilaCartera[] = [];
+  ordenados.forEach((mes, i) => {
+    const nuevos = new Set<string>();
+    for (const fila of mes.filas) {
+      if (periodoDe.has(fila.run) && !nuevos.has(fila.run)) continue;
+      if (i > 0 && vigentes && !vigentes.has(fila.run)) continue;
+      if (!nuevos.has(fila.run)) {
+        nuevos.add(fila.run);
+        periodoDe.set(fila.run, mes.periodo);
+      }
+      filas.push(fila);
+    }
+  });
+  return { filas, periodoDe };
+}
 
 /**
  * Agrupa por RUN, no por nombre: hay nombres repetidos entre administradoras ("CHILE EQUITIES"

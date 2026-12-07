@@ -1,8 +1,9 @@
 import type { Indicador } from "@/config/indicadores";
 import { PERIODOS } from "@/config/periodos";
 import { NOMBRE_BREVE } from "@/config/relieve";
+import { SESIONES_SEIS_MESES } from "@/config/fondos";
 import { calcularSorpresa } from "@/lib/calculos/sorpresa";
-import { calcularVariacion } from "@/lib/calculos/variaciones";
+import { calcularVariacion, calcularVariacionSesiones } from "@/lib/calculos/variaciones";
 import type { Fundamentales, SerieDiaria } from "@/lib/providers/tipos";
 import type { Empresa } from "@/types/mercado";
 import { calcularIndicador, type TarjetaIndicador } from "./indicadores";
@@ -25,6 +26,8 @@ export interface Pieza {
   variacion: (number | null)[];
   /** El mismo movimiento en desviaciones típicas (idea 1). */
   sorpresa: (number | null)[];
+  /** Cambio en 6 meses (126 sesiones): solo lo usa el mapa de los fondos mutuos (D47). */
+  seisMeses: number | null;
 }
 
 export interface IndicePlato {
@@ -50,6 +53,7 @@ function calcularPieza(
 ): { pieza: Pieza; aproximada: boolean[] } {
   const sesiones = serie?.sesiones ?? [];
   const cambios = PERIODOS.map((periodo) => calcularVariacion(sesiones, periodo));
+  const seisMeses = calcularVariacionSesiones(sesiones, SESIONES_SEIS_MESES);
   const pieza: Pieza = {
     id: empresa.ticker,
     simbolo: empresa.simboloYahoo,
@@ -63,6 +67,7 @@ function calcularPieza(
       const sorpresa = c.ok ? calcularSorpresa(sesiones, c.tramo) : null;
       return sorpresa?.ok ? Number(sorpresa.z.toFixed(3)) : null;
     }),
+    seisMeses: seisMeses.ok ? seisMeses.variacion : null,
   };
   return { pieza, aproximada: cambios.map((c) => c.ok && c.aproximada) };
 }
@@ -114,6 +119,7 @@ export function platoDeFuturos(tarjetas: readonly TarjetaIndicador[]): DatosPlat
       peso: 1,
       variacion: [t.variacion],
       sorpresa: [],
+      seisMeses: null,
     })),
     indice: principal
       ? {

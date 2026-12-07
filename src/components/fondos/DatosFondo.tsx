@@ -2,7 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RUN_REFERENCIA_IPSA } from "@/config/fondos";
+import { Suspense } from "react";
+import { PERIODOS_FONDO, RUN_REFERENCIA_IPSA } from "@/config/fondos";
 import {
   CATEGORIAS_FONDO,
   categoriaFondo,
@@ -16,7 +17,7 @@ import { obtenerMercado } from "@/lib/datos/mercado";
 import {
   administradoraCorta,
   celdasContraIndice,
-  celdasHoy,
+  celdasPeriodo,
   formatearPuntos,
   nombreFondoVisible,
   type CotizacionHoy,
@@ -25,10 +26,10 @@ import { formatearNumero } from "@/lib/format";
 import { FichaAccion } from "@/components/mercado/FichaAccion";
 import { Panel } from "@/components/mercado/Panel";
 import { RefrescoAutomatico } from "@/components/mercado/RefrescoAutomatico";
-import { Variacion } from "@/components/mercado/Variacion";
 import { AvisoCartera } from "./AvisoCartera";
 import { cotizacionesDe, variacionesDe } from "./datos-comunes";
 import { MapaPesos } from "./MapaPesos";
+import { MapaPeriodos, type PropsMapaPeriodos } from "./MapaPeriodos";
 import { MezclaPorTipo, PorPais, PrincipalesInversiones } from "./MezclaFondo";
 
 /** Acciones chilenas del fondo (las que van al mapa), de mayor a menor. */
@@ -168,7 +169,6 @@ export async function DatosFondo({ run }: { run: string }) {
   const mercado = await obtenerMercado("chile", "1D", "CLP").catch(() => null);
   const cotizaciones = mercado ? cotizacionesDe(mercado) : new Map<string, CotizacionHoy>();
   const acciones = accionesChilenas(fondo);
-  const movimiento = movimientoPonderado(acciones, variacionesDe(cotizaciones));
   const categoria = CATEGORIAS_FONDO.find((c) => c.id === categoriaFondo(fondo))!;
   const administradora = administradoraCorta(fondo.administradora);
 
@@ -200,46 +200,30 @@ export async function DatosFondo({ run }: { run: string }) {
             {nombreFondoVisible(fondo.nombreLargo ?? fondo.nombre)}
           </h1>
         </div>
-        {movimiento && (
-          <div className="flex flex-col">
-            <Variacion valor={movimiento.variacion} className="text-3xl font-semibold" />
-            <span className="text-sm text-text-muted">sus acciones chilenas hoy</span>
-          </div>
-        )}
       </header>
 
       <AvisoCartera periodo={fondo.periodo} url={fondo.fuente.url} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo="Sus acciones chilenas hoy">
+        <Panel titulo="Cómo les ha ido a sus acciones chilenas">
           {acciones.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              <MapaPesos
-                celdas={celdasHoy(acciones, cotizaciones)}
-                etiqueta="Mapa de calor de las acciones del fondo"
+            <Suspense fallback={null}>
+              <MapaPeriodos
+                celdas={
+                  Object.fromEntries(
+                    PERIODOS_FONDO.map((p) => [p.id, celdasPeriodo(acciones, cotizaciones, p.id)]),
+                  ) as PropsMapaPeriodos["celdas"]
+                }
+                movimiento={
+                  Object.fromEntries(
+                    PERIODOS_FONDO.map((p) => [
+                      p.id,
+                      movimientoPonderado(acciones, variacionesDe(cotizaciones, p.id)),
+                    ]),
+                  ) as PropsMapaPeriodos["movimiento"]
+                }
               />
-              <Leyenda>
-                <span className="tabular-nums">−3%</span>
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-32 rounded-full"
-                  style={{
-                    background:
-                      "linear-gradient(to right, var(--heat-neg), var(--heat-neutral), var(--heat-pos))",
-                  }}
-                />
-                <span className="tabular-nums">+3%</span>
-                <span>Tamaño = % del fondo. Toca una acción para ver su detalle.</span>
-              </Leyenda>
-              <p className="text-xs text-text-subtle">
-                El número de arriba promedia la variación de hoy de estas acciones según su peso en
-                la cartera informada. No es la rentabilidad del fondo, que además tiene bonos, caja
-                y comisiones.
-                {movimiento &&
-                  movimiento.cubre < 0.98 &&
-                  ` Las acciones con datos de hoy son el ${formatearNumero(movimiento.cubre * 100, 0)}% de sus acciones chilenas; las demás van en gris.`}
-              </p>
-            </div>
+            </Suspense>
           ) : (
             <p className="text-sm text-text-muted">
               Este fondo no tiene acciones chilenas en su cartera, así que no hay mapa. Abajo está

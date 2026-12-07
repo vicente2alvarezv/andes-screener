@@ -435,6 +435,26 @@ patrimonioComun, rentabilidad, cartera }] }] }`. `?afp=habitat` devuelve `afp` c
   asegura la futura y que no es una recomendación.
 - Menú: sexta opción "AFP" (tecla A).
 
+### D47 · Fondos: cada uno con su última cartera, y el mapa por periodos (2026-12-07)
+
+- Problema real: alguien buscó "Security Gold" y no apareció. Andes mostraba solo el último mes de
+  la CMF, y cada administradora informa en días distintos: el 7 dic BICE (que hoy administra los
+  fondos Security) aún no informaba noviembre, y 10 de sus fondos desaparecían.
+- Ahora se juntan los 3 últimos meses publicados y cada fondo usa el más reciente en que aparece
+  (`ultimaCarteraPorFondo`). De meses anteriores solo entran fondos que el listado de la CMF da
+  como vigentes. La tarjeta dice "Cartera de octubre de 2026" y el aviso cuenta cuántos fondos
+  aún no informan. Resultado: 447 fondos vigentes, igual que el listado.
+- Los fondos vigentes sin cartera en esos 3 meses (13, casi todos nuevos) aparecen al buscar, con
+  "Aún no informa su cartera a la CMF", sin ficha.
+- `/api/fondos` agrega `periodo` a cada fondo (aditivo: el contrato D44 no cambia).
+- Mapa de cada fondo: selector Hoy, 1 semana, 1 mes, 3 meses, 6 meses y 1 año (`?periodo=`), con
+  una frase que explica qué mide cada uno. Los cambios salen del plato que ya calcula el mercado;
+  6 meses (126 sesiones) se agregó como campo aparte de la pieza para no tocar el selector global
+  ni el Relieve aprobado. Escala de color: la del mercado, y ±18 % para 6 meses.
+- Ranking de los fondos que más rentaron: pendiente de decidir la fuente. La CMF tiene el valor
+  cuota diario de cada fondo, pero su consulta pide reCAPTCHA (no se automatiza). El comparador de
+  la AAFM usa una API privada de un proveedor (Abaqus), sin documentación ni permiso de uso.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

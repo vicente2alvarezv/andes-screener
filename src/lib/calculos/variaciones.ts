@@ -93,6 +93,21 @@ export function calcularVariacion(
   return variacionDeTramo(historico, tramo);
 }
 
+/**
+ * Variación en las últimas `sesiones` sesiones de la serie, para periodos que no están en el
+ * selector global (los 6 meses de la página de un fondo = 126 sesiones).
+ */
+export function calcularVariacionSesiones(
+  historico: readonly Sesion[],
+  sesiones: number,
+): ResultadoVariacion {
+  if (historico.length === 0) return { ok: false, motivo: "sin-datos" };
+  const indiceFin = historico.length - 1;
+  const indiceBase = indiceFin - sesiones;
+  if (indiceBase < 0) return { ok: false, motivo: "historia-insuficiente" };
+  return variacionDeTramo(historico, { indiceBase, indiceFin });
+}
+
 /** Variación desde una fecha cualquiera (máquina del tiempo, idea 5). */
 export function calcularVariacionDesde(
   historico: readonly Sesion[],

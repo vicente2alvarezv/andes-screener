@@ -1,5 +1,4 @@
-import { UMBRAL_DIFERENCIA_PP } from "@/config/fondos";
-import { UMBRAL_COLOR_PCT } from "@/config/heatmap";
+import { PERIODOS_FONDO, UMBRAL_DIFERENCIA_PP, type PeriodoFondo } from "@/config/fondos";
 import type { PesoAccion } from "@/lib/calculos/fondos";
 import { colorCelda, intensidad, mezclarColor } from "@/lib/calculos/heatmap";
 import { formatearNumero, formatearVariacion } from "@/lib/format";
@@ -25,6 +24,8 @@ export interface CotizacionHoy {
   /** Variación del día como fracción; `null` sin dato. */
   variacion: number | null;
   aproximada: boolean;
+  /** Variación en cada periodo del mapa del fondo (la de hoy es `variacion`). */
+  porPeriodo: Record<PeriodoFondo, number | null>;
 }
 
 /** Grupo de las acciones que Andes no cotiza (fuera del MSCI IPSA). */
@@ -91,26 +92,36 @@ function descripcionBase(ticker: string, porcentaje: number, cotizacion?: Cotiza
   return `${nombre}: ${formatearNumero(porcentaje, 2, 2)}% del fondo`;
 }
 
-/** Celdas del mapa con la variación de hoy (mismo color y umbral que el mapa del mercado en 1D). */
-export function celdasHoy(
+/** Celdas del mapa con la variación de un periodo (mismos colores y escala que el mapa del mercado). */
+export function celdasPeriodo(
   acciones: readonly PesoAccion[],
   cotizaciones: ReadonlyMap<string, CotizacionHoy>,
+  periodo: PeriodoFondo,
 ): CeldaPeso[] {
+  const definicion = PERIODOS_FONDO.find((p) => p.id === periodo)!;
   return acciones.map(({ ticker, porcentaje }) => {
     const c = cotizaciones.get(ticker);
-    const v = c?.variacion ?? null;
-    const etiqueta = v === null ? "—" : `${c?.aproximada ? "≈" : ""}${formatearVariacion(v)}`;
+    const v = c?.porPeriodo[periodo] ?? null;
+    // Solo el cierre de hoy puede venir aproximado (D22).
+    const aproximada = periodo === "1D" && Boolean(c?.aproximada);
+    const etiqueta = v === null ? "—" : `${aproximada ? "≈" : ""}${formatearVariacion(v)}`;
     return {
       ticker,
       grupo: c?.sector ?? GRUPO_SIN_COTIZAR,
       peso: porcentaje,
-      color: colorCelda(v === null ? null : intensidad(v, UMBRAL_COLOR_PCT["1D"])),
+      color: colorCelda(v === null ? null : intensidad(v, definicion.umbral)),
       etiqueta,
-      descripcion: `${descripcionBase(ticker, porcentaje, c)}. Hoy: ${v === null ? "sin dato" : etiqueta}`,
+      descripcion: `${descripcionBase(ticker, porcentaje, c)}. ${definicion.nombre}: ${v === null ? "sin dato" : etiqueta}`,
       simbolo: c?.simbolo ?? null,
     };
   });
 }
+
+/** Celdas con la variación de hoy (las miniaturas de la galería). */
+export const celdasHoy = (
+  acciones: readonly PesoAccion[],
+  cotizaciones: ReadonlyMap<string, CotizacionHoy>,
+) => celdasPeriodo(acciones, cotizaciones, "1D");
 
 /** "+1,2 pp" / "−0,4 pp": diferencia de peso en puntos porcentuales. */
 export function formatearPuntos(fraccion: number): string {
