@@ -19,6 +19,10 @@ export interface Sesion {
   cierre: number;
   /** Cierre ajustado por dividendos y splits: es el que se usa para todo cálculo de variación. */
   cierreAjustado: number;
+  /** Apertura, máximo y mínimo tal como se transaron. Faltan en los días armados con barras intradía. */
+  apertura?: number;
+  maximo?: number;
+  minimo?: number;
   volumen: number;
   /**
    * El cierre no viene de la barra diaria de la fuente sino del último precio intradía de ese día

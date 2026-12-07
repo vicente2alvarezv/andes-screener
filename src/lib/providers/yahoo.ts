@@ -39,7 +39,15 @@ export const EsquemaChartYahoo = z.object({
           }),
           timestamp: z.array(z.number()).nullish(),
           indicators: z.object({
-            quote: z.array(z.object({ close: valores.nullish(), volume: valores.nullish() })),
+            quote: z.array(
+              z.object({
+                open: valores.nullish(),
+                high: valores.nullish(),
+                low: valores.nullish(),
+                close: valores.nullish(),
+                volume: valores.nullish(),
+              }),
+            ),
             adjclose: z.array(z.object({ adjclose: valores })).nullish(),
           }),
         }),
@@ -74,6 +82,9 @@ export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: st
   const cierres = indicators.quote[0]?.close ?? [];
   const volumenes = indicators.quote[0]?.volume ?? [];
   const ajustados = indicators.adjclose?.[0]?.adjclose;
+  const aperturas = indicators.quote[0]?.open ?? [];
+  const maximos = indicators.quote[0]?.high ?? [];
+  const minimos = indicators.quote[0]?.low ?? [];
 
   const fechaUltimoPrecio =
     meta.regularMarketTime != null
@@ -86,10 +97,21 @@ export function normalizarChartYahoo(respuesta: RespuestaChartYahoo, simbolo: st
     const esUltima = i === tiempos.length - 1 && fecha === fechaUltimoPrecio;
     const cierre = cierres[i] ?? (esUltima ? meta.regularMarketPrice : null);
     if (cierre == null || !Number.isFinite(cierre) || cierre <= 0) return;
+    const positivo = (v: number | null | undefined) =>
+      v != null && Number.isFinite(v) && v > 0 ? v : undefined;
+    const [apertura, maximo, minimo] = [aperturas[i], maximos[i], minimos[i]].map(positivo);
     porFecha.set(fecha, {
       fecha,
       cierre,
       cierreAjustado: ajustados?.[i] ?? cierre,
+      // Solo si la barra está completa y es coherente: si no, se dibuja solo el cierre.
+      ...(apertura &&
+      maximo &&
+      minimo &&
+      minimo <= Math.min(apertura, cierre) &&
+      maximo >= Math.max(apertura, cierre)
+        ? { apertura, maximo, minimo }
+        : {}),
       volumen: volumenes[i] ?? 0,
     });
   });

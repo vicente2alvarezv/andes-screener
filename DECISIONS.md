@@ -330,6 +330,13 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   con `?agregar=mercado:TICKER` y la acción queda en el portafolio activo de ese sitio.
 - Los portafolios guardados en este dominio no se traspasan todavía (pendiente en Cumbre).
 
+### D42 · Velas diarias para Cumbre (2026-12-07)
+
+- `/api/velas?mercado=&accion=&dias=` entrega apertura, máximo, mínimo, cierre y volumen de hasta dos
+  años, ajustados por dividendos con el mismo factor que el cierre. Es contrato público, como D41.
+- Una barra de Yahoo incoherente (máximo bajo la apertura o el cierre) o un día armado con barras
+  intradía (D22) va sin apertura, máximo ni mínimo: se dibuja solo el cierre en vez de inventarlos.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,
