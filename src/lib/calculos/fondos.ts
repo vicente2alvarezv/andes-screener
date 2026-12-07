@@ -3,6 +3,7 @@ import { claveInversion } from "@/lib/inversiones";
 import {
   grupoDeTipo,
   TIPOS_INSTRUMENTO,
+  type DatosDeuda,
   type FichaFondo,
   type FilaCartera,
   type GrupoInstrumento,
@@ -39,6 +40,8 @@ export interface InversionFondo {
   porcentaje: number;
   /** `chile:TICKER` o `internacional:TICKER` si es una acción que Andes ya cotiza. */
   clave: ClaveInversion | null;
+  /** Emisor, vencimiento, moneda y clasificación, si es deuda nacional. */
+  deuda?: DatosDeuda;
 }
 
 /** Empresas que Andes cotiza, para reconocerlas dentro de una cartera. */
@@ -170,6 +173,7 @@ export function inversionesDeFondo(
       pais: fila.pais,
       porcentaje: fila.porcentaje,
       clave,
+      ...(fila.deuda ? { deuda: fila.deuda } : {}),
     });
   }
   return [...porInstrumento.values()]

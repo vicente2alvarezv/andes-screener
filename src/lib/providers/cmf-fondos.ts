@@ -51,10 +51,10 @@ const GRUPOS: Record<string, GrupoInstrumento> = {
   BBFE: "bonos",
   BEBCE: "bonos",
   PEBCE: "bonos",
-  // Depósitos a plazo.
+  // Depósitos a plazo. (DPSA no es un depósito: son opciones de suscripción de acciones, como
+  // "SOCOVESA-OSA"; quedan en `otros`.)
   DPC: "depositos",
   DPL: "depositos",
-  DPSA: "depositos",
   // Cuotas de otros fondos y ETF.
   CFM: "fondos",
   CFI: "fondos",
@@ -80,6 +80,39 @@ export interface FilaCartera {
   /** Porcentaje sobre el activo del fondo (12,8 = 12,8 %). */
   porcentaje: number;
   archivo: ArchivoCartera;
+  /** Datos de deuda que solo trae el archivo nacional; `null` en acciones, cuotas y extranjeras. */
+  deuda?: DatosDeuda | null;
+}
+
+/** Lo que la CMF informa de un bono o depósito nacional. */
+export interface DatosDeuda {
+  /** RUT sin dígito verificador del emisor ("60805000" es la Tesorería). */
+  rutEmisor: string;
+  /** "2030-09-01". */
+  vencimiento: string | null;
+  /** "UF", "$$" (pesos), "PROM" (dólares)… */
+  unidad: string | null;
+  /** "AAA", "AA", "N-1"… o `null` si no aplica (deuda del Estado). */
+  clasificacion: string | null;
+}
+
+/** "01/09/2030" → "2030-09-01"; `null` si no es una fecha. */
+function fechaCmf(texto: string | undefined): string | null {
+  const m = texto?.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+/** Columnas de deuda del archivo nacional (encabezados FFM_6010211, 6010700, 6010900 y 6011112). */
+function deudaNacional(c: string[]): DatosDeuda | null {
+  const vencimiento = fechaCmf(c[7]);
+  if (!vencimiento) return null;
+  const clasificacion = c[9]?.trim() ?? "";
+  return {
+    rutEmisor: c[3]?.trim() ?? "",
+    vencimiento,
+    unidad: c[12]?.trim() || null,
+    clasificacion: clasificacion && clasificacion !== "NA" ? clasificacion : null,
+  };
 }
 
 const EsquemaFila = z.object({
@@ -140,8 +173,10 @@ export function leerCartera(texto: string, archivo: ArchivoCartera): FilaCartera
             archivo,
           })
         : null;
-    if (validada?.success) filas.push(validada.data);
-    else malas++;
+    if (validada?.success) {
+      const deuda = archivo === "NACI" ? deudaNacional(c) : null;
+      filas.push(deuda ? { ...validada.data, deuda } : validada.data);
+    } else malas++;
   }
   if (malas > datos.length * MAX_FILAS_MALAS) {
     throw new ErrorFuente(

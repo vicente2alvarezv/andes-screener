@@ -475,6 +475,36 @@ patrimonioComun, rentabilidad, cartera }] }] }`. `?afp=habitat` devuelve `afp` c
 - Si la AAFM deja de responder o pide registrarse, se quita el ranking (un archivo:
   `providers/aafm.ts`) y se evalúa otra fuente.
 
+### D49 · Rentabilidad real de cada fondo, deuda legible y ranking arriba (2026-12-07)
+
+- Pedido: en los fondos de bonos "no aparece nada" (mapa vacío, sin rentabilidad), y el ranking,
+  llamativo y antes del buscador.
+- Fuente: el reporte diario de la misma API de la AAFM (D48). Trae, por cada serie, el valor cuota,
+  el factor de reparto de dividendos y la rentabilidad del mes, 3 y 6 meses, del año y de 1, 3 y 5
+  años. El ranking pasa de ~430 pedidos (uno por fondo) a 29 (un reporte paginado): la primera
+  carga baja de ~73 s a ~10 s.
+- Gráfico de cada fondo: la historia de su serie de referencia (filtro `share_class_id`, ~4
+  pedidos por año, en caché un día). La curva es valor cuota sobre el del día base, por los
+  factores de reparto. **No** se usa la rentabilidad diaria del reporte: en fondos que reparten
+  dividendos los cuenta dos veces (ETF del IPSA: +8,6 % en un año contra +4,8 % oficial).
+  Verificado: la cuenta reproduce las cifras oficiales al cuarto decimal (Gold y el ETF; prueba
+  con extractos reales).
+- La ficha muestra "Cuánto ha rentado" arriba en los fondos sin acciones chilenas y bajo el mapa
+  en los de acciones; las tarjetas sin mapa muestran su rentabilidad a 1 año (o 6 o 3 meses si son
+  nuevos). La cifra grande es la oficial; el gráfico, la cuenta de arriba.
+- "Cómo es su deuda": de la misma cartera de la CMF (columnas de vencimiento, unidad y
+  clasificación que antes no se leían). Quién emite (por tipo de instrumento), plazo, moneda,
+  clasificación y vencimiento promedio. Los 10 mayores se describen ("Depósito a plazo BCI · vence
+  mar 2027 · en pesos"); los nombres de emisores son una lista corta verificada por RUT y
+  nemotécnico. No se muestra la TIR: se leería como una promesa de rentabilidad.
+- Corrección de paso: `DPSA` no son depósitos, son opciones de suscripción de acciones (pasan a
+  "otros").
+- ¿Se puede calcular la rentabilidad de un fondo con sus pesos y los precios? No de forma
+  confiable: la cartera es mensual (los cambios dentro del mes no se ven), los bonos chilenos no
+  tienen precios diarios gratuitos y faltan comisiones, caja y aportes/rescates. El promedio
+  ponderado de las acciones chilenas ya se muestra, rotulado como tal; la rentabilidad real viene
+  del valor cuota.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

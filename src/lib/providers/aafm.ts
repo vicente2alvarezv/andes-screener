@@ -2,82 +2,103 @@ import { z } from "zod";
 import { ErrorFuente } from "./tipos";
 
 /**
- * Rentabilidad de los fondos mutuos según el comparador de la Asociación de Fondos Mutuos (AAFM),
- * que usa datos de RiskAmerica. No es una API pública documentada: es la que usa su comparador
- * web, sin clave (verificado el 2026-12-07). La persona decidió usarla sabiendo eso (D48): se
- * cita la fuente, se pide una vez al día y, si deja de responder, el ranking simplemente no se
- * muestra.
+ * Rentabilidad de los fondos mutuos según la Asociación de Fondos Mutuos (AAFM), con datos de
+ * RiskAmerica. Es la API que usa su comparador público, sin clave ni documentación (verificado el
+ * 2026-12-07). La persona decidió usarla sabiendo eso (D48): se cita la fuente, se pide una vez al
+ * día y, si deja de responder, lo que depende de ella simplemente no se muestra.
+ *
+ * Se usa su reporte diario: una fila por serie de cada fondo, con el valor cuota y la rentabilidad
+ * del día, del mes, de 3 y 6 meses y de 1, 3 y 5 años (en %, ya descontadas las comisiones).
  */
 export const FUENTE_AAFM = {
   nombre: "AAFM",
   /** Comparador público, para citar la fuente. */
   url: "https://fondosmutuos.aafm.cl/comparador",
   api: "https://api.dashboardffmm.abaqus.cl/api",
-  tiempoMaximoMs: 15_000,
+  tiempoMaximoMs: 20_000,
+  /** El reporte no entrega más de 100 filas por página. */
+  filasPorPagina: 100,
+  pedidosALaVez: 6,
 } as const;
 
-/** Rentabilidades que publica cada serie, en % (5,6 = 5,6 %). */
-export const PERIODOS_RENTABILIDAD = ["mes", "tresMeses", "seisMeses", "año", "unAño"] as const;
+export const PERIODOS_RENTABILIDAD = [
+  "mes",
+  "tresMeses",
+  "seisMeses",
+  "año",
+  "unAño",
+  "tresAños",
+  "cincoAños",
+] as const;
 export type PeriodoRentabilidad = (typeof PERIODOS_RENTABILIDAD)[number];
 
-const CLAVE_AAFM: Record<PeriodoRentabilidad, string> = {
-  mes: "mtd",
-  tresMeses: "3m",
-  seisMeses: "6m",
-  año: "ytd",
-  unAño: "1y",
+const numero = z.number().finite().nullable().optional();
+
+const EsquemaSerie = z.object({
+  run: z.number().int().positive(),
+  moneda_fondo: z.string(),
+  serie: z.string().trim().min(1),
+  share_class_id: z.string().uuid(),
+  series_start_date: z.string().nullable().optional(),
+  series_end_date: z.string().nullable().optional(),
+  serie_type: z.string().nullable().optional(),
+  monto_minimo: z.coerce.number().nullable().optional(),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  valor_cuota: z.number().positive().finite().nullable().optional(),
+  /** Factor de reparto de dividendos del día (1 si no hubo). */
+  factor_reparto: z.number().positive().finite().nullable().optional(),
+  rentabilidad_mtd: numero,
+  rentabilidad_3m: numero,
+  rentabilidad_6m: numero,
+  rentabilidad_ytd: numero,
+  rentabilidad_1y: numero,
+  rentabilidad_3y: numero,
+  rentabilidad_5y: numero,
+});
+export type SerieAafm = z.infer<typeof EsquemaSerie>;
+
+const CAMPO: Record<PeriodoRentabilidad, keyof SerieAafm> = {
+  mes: "rentabilidad_mtd",
+  tresMeses: "rentabilidad_3m",
+  seisMeses: "rentabilidad_6m",
+  año: "rentabilidad_ytd",
+  unAño: "rentabilidad_1y",
+  tresAños: "rentabilidad_3y",
+  cincoAños: "rentabilidad_5y",
 };
 
-const EsquemaListado = z.object({
-  funds: z.array(
-    z.object({
-      id: z.string().uuid(),
-      run: z.number().int().positive(),
-      currency: z.string(),
-      is_active: z.boolean(),
-      is_deleted: z.boolean(),
-    }),
-  ),
+const EsquemaPagina = z.object({
+  count: z.number().int().nonnegative(),
+  results: z.array(z.unknown()),
 });
 
-export interface FondoAafm {
-  id: string;
-  run: string;
-  moneda: string;
-}
+/** Proporción de filas ilegibles desde la que la respuesta se considera rota. */
+const MAX_FILAS_MALAS = 0.02;
 
-/** Fondos activos del comparador, con su RUN de la CMF (el mismo que usa Andes). */
-export function leerListadoAafm(json: unknown): FondoAafm[] {
-  const leido = EsquemaListado.safeParse(json);
-  if (!leido.success) {
-    throw new ErrorFuente(FUENTE_AAFM.nombre, "listado", leido.error.issues[0]?.message ?? "");
+/** Lee una página del reporte diario. Pura. */
+export function leerPagina(json: unknown): { total: number; series: SerieAafm[] } {
+  const pagina = EsquemaPagina.safeParse(json);
+  if (!pagina.success) {
+    throw new ErrorFuente(FUENTE_AAFM.nombre, "reporte", pagina.error.issues[0]?.message ?? "");
   }
-  return leido.data.funds
-    .filter((f) => f.is_active && !f.is_deleted)
-    .map((f) => ({ id: f.id, run: String(f.run), moneda: f.currency }));
+  const series: SerieAafm[] = [];
+  for (const fila of pagina.data.results) {
+    const leida = EsquemaSerie.safeParse(fila);
+    if (leida.success) series.push(leida.data);
+  }
+  const malas = pagina.data.results.length - series.length;
+  if (malas > pagina.data.results.length * MAX_FILAS_MALAS) {
+    throw new ErrorFuente(FUENTE_AAFM.nombre, "reporte", `${malas} filas no se pudieron leer`);
+  }
+  return { total: pagina.data.count, series };
 }
-
-const numeroONulo = z.number().finite().nullable().optional();
-
-const EsquemaRetornos = z.object({
-  fund: z.object({ run: z.number().int().positive(), currency: z.string() }),
-  share_classes: z.array(
-    z.object({
-      name: z.string(),
-      type: z.string().nullable(),
-      min_amount: z.coerce.number().nullable(),
-      is_institutional: z.boolean(),
-      start_date: z.string().nullable(),
-      end_date: z.string().nullable(),
-      standard_periods_returns: z.record(z.string(), numeroONulo).nullable(),
-    }),
-  ),
-});
 
 export interface RentabilidadFondo {
   run: string;
   /** Serie que representa al fondo (la de un inversionista común). */
   serie: string;
+  /** Id de esa serie en la AAFM, para pedir su historia. */
+  idSerie: string;
   moneda: string;
   rentabilidad: Record<PeriodoRentabilidad, number | null>;
 }
@@ -85,59 +106,103 @@ export interface RentabilidadFondo {
 /** Monto mínimo hasta el que una serie se considera para cualquier persona. */
 const MINIMO_COMUN: Record<string, number> = { CLP: 5_000_000, USD: 5_000 };
 
-type Serie = z.infer<typeof EsquemaRetornos>["share_classes"][number];
+/** Series que no compra una persona común: ahorro previsional, institucionales y de la propia AGF. */
+const NO_COMUN = /APV|INST|PROPIO/i;
 
 /**
- * La serie que representa al fondo en el ranking: vigente, no APV ni institucional y sin monto
- * mínimo alto. Se prefiere la "A" (la de entrada en casi todas las administradoras); si no hay,
- * la más antigua. Las series APV o institucionales cobran menos y rentan más: mezclarlas haría
- * ganar a fondos que una persona común no puede comprar.
+ * La serie que representa al fondo: vigente, no APV, institucional ni "fondo propio", y sin monto
+ * mínimo alto. Se prefiere la "A" (la de entrada en casi todas las administradoras); si no hay, la
+ * más antigua. Las series APV o institucionales cobran menos y rentan más: mezclarlas haría ganar
+ * a fondos que una persona común no puede comprar.
  */
-export function elegirSerie(series: readonly Serie[], moneda: string): Serie | null {
-  const tope = MINIMO_COMUN[moneda] ?? MINIMO_COMUN.CLP!;
+export function elegirSerie(series: readonly SerieAafm[]): SerieAafm | null {
   const comunes = series.filter(
     (s) =>
-      s.end_date === null &&
-      !s.is_institutional &&
-      s.type !== "APV" &&
-      !/APV|INST/i.test(s.name) &&
-      (s.min_amount ?? 0) <= tope &&
-      s.standard_periods_returns !== null,
+      !s.series_end_date &&
+      !NO_COMUN.test(s.serie_type ?? "") &&
+      !NO_COMUN.test(s.serie) &&
+      (s.monto_minimo ?? 0) <= (MINIMO_COMUN[s.moneda_fondo] ?? MINIMO_COMUN.CLP!) &&
+      PERIODOS_RENTABILIDAD.some((p) => s[CAMPO[p]] != null),
   );
   return (
-    comunes.find((s) => s.name.toUpperCase() === "A") ??
+    comunes.find((s) => s.serie.toUpperCase() === "A") ??
     [...comunes].sort((a, b) =>
-      (a.start_date ?? "9999").localeCompare(b.start_date ?? "9999"),
+      (a.series_start_date ?? "9999").localeCompare(b.series_start_date ?? "9999"),
     )[0] ??
     null
   );
 }
 
-/** Rentabilidades de un fondo según su serie de referencia; `null` si no tiene una serie común. */
-export function leerRetornos(json: unknown): RentabilidadFondo | null {
-  const leido = EsquemaRetornos.safeParse(json);
-  if (!leido.success) {
-    throw new ErrorFuente(FUENTE_AAFM.nombre, "retornos", leido.error.issues[0]?.message ?? "");
+const redondear = (v: number) => Number(v.toFixed(2)) + 0; // + 0 deja "-0" en 0
+
+/** La rentabilidad de cada fondo según su serie de referencia, a partir del reporte de un día. */
+export function rentabilidadesDelDia(series: readonly SerieAafm[]): RentabilidadFondo[] {
+  const porFondo = new Map<number, SerieAafm[]>();
+  for (const s of series) porFondo.set(s.run, [...(porFondo.get(s.run) ?? []), s]);
+  const fondos: RentabilidadFondo[] = [];
+  for (const [run, delFondo] of porFondo) {
+    const serie = elegirSerie(delFondo);
+    if (!serie) continue;
+    fondos.push({
+      run: String(run),
+      serie: serie.serie,
+      idSerie: serie.share_class_id,
+      moneda: serie.moneda_fondo,
+      rentabilidad: Object.fromEntries(
+        PERIODOS_RENTABILIDAD.map((p) => {
+          const valor = serie[CAMPO[p]] as number | null | undefined;
+          return [p, valor == null ? null : redondear(valor)];
+        }),
+      ) as Record<PeriodoRentabilidad, number | null>,
+    });
   }
-  const { fund, share_classes } = leido.data;
-  const serie = elegirSerie(share_classes, fund.currency);
-  if (!serie) return null;
-  const retornos = serie.standard_periods_returns!;
-  return {
-    run: String(fund.run),
-    serie: serie.name,
-    moneda: fund.currency,
-    rentabilidad: Object.fromEntries(
-      PERIODOS_RENTABILIDAD.map((p) => {
-        const valor = retornos[CLAVE_AAFM[p]] ?? null;
-        // El comparador manda "-0.0": se deja en 0 para que no se muestre con signo.
-        return [p, valor === null ? null : valor + 0];
-      }),
-    ) as Record<PeriodoRentabilidad, number | null>,
-  };
+  return fondos;
 }
 
+/** Un día de una serie: su valor cuota y el factor de reparto de dividendos (1 si no hubo). */
+export interface DiaSerie {
+  fecha: string;
+  valorCuota: number;
+  factorReparto: number;
+}
+
+/**
+ * Los días de una serie, del más antiguo al más reciente. No se usa la rentabilidad diaria del
+ * reporte: en los fondos que reparten dividendos cuenta el reparto dos veces (en el ETF del IPSA,
+ * +8,6 % en un año contra el +4,8 % oficial). Valor cuota y factor de reparto sí reproducen las
+ * cifras oficiales (D49).
+ */
+export function diasDeSerie(series: readonly SerieAafm[]): DiaSerie[] {
+  const porFecha = new Map<string, DiaSerie>();
+  for (const s of series) {
+    if (s.valor_cuota == null) continue;
+    porFecha.set(s.fecha, {
+      fecha: s.fecha,
+      valorCuota: s.valor_cuota,
+      factorReparto: s.factor_reparto ?? 1,
+    });
+  }
+  return [...porFecha.values()].sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+/** La API responde a veces un 502 aislado: un reintento breve lo resuelve sin cargarla. */
+const REINTENTOS = 2;
+const PAUSA_REINTENTO_MS = 800;
+
 async function pedirJson(ruta: string, dato: string): Promise<unknown> {
+  for (let intento = 0; ; intento++) {
+    try {
+      return await pedirJsonUnaVez(ruta, dato);
+    } catch (error) {
+      const pasajero =
+        error instanceof ErrorFuente && /HTTP 5\d\d|sin respuesta/.test(error.message);
+      if (!pasajero || intento >= REINTENTOS) throw error;
+      await new Promise((r) => setTimeout(r, PAUSA_REINTENTO_MS * (intento + 1)));
+    }
+  }
+}
+
+async function pedirJsonUnaVez(ruta: string, dato: string): Promise<unknown> {
   let respuesta: Response;
   try {
     respuesta = await fetch(`${FUENTE_AAFM.api}${ruta}`, {
@@ -155,15 +220,46 @@ async function pedirJson(ruta: string, dato: string): Promise<unknown> {
   return respuesta.json();
 }
 
-export async function descargarListadoAafm(): Promise<FondoAafm[]> {
-  return leerListadoAafm(await pedirJson("/funds-list/", "listado"));
+/** Baja todas las páginas del reporte con esos filtros: la primera dice cuántas son. */
+async function reporteCompleto(filtros: Record<string, string>, dato: string) {
+  const ruta = (pagina: number) =>
+    `/daily-data-report/?${new URLSearchParams({
+      ...filtros,
+      page: String(pagina),
+      page_size: String(FUENTE_AAFM.filasPorPagina),
+    })}`;
+  const primera = leerPagina(await pedirJson(ruta(1), dato));
+  const paginas = Math.ceil(primera.total / FUENTE_AAFM.filasPorPagina);
+  // Tope de cordura: un día trae ~2.900 series (29 páginas).
+  if (paginas > 80) throw new ErrorFuente(FUENTE_AAFM.nombre, dato, `${paginas} páginas`);
+  const series = [...primera.series];
+  const resto = Array.from({ length: Math.max(0, paginas - 1) }, (_, i) => i + 2);
+  for (let i = 0; i < resto.length; i += FUENTE_AAFM.pedidosALaVez) {
+    const lote = await Promise.all(
+      resto
+        .slice(i, i + FUENTE_AAFM.pedidosALaVez)
+        .map(async (p) => leerPagina(await pedirJson(ruta(p), `${dato}, página ${p}`)).series),
+    );
+    series.push(...lote.flat());
+  }
+  return series;
 }
 
-export async function descargarRetornos(fondo: FondoAafm): Promise<RentabilidadFondo | null> {
-  return leerRetornos(
-    await pedirJson(
-      `/fund-series-returns/?fund_ids=${encodeURIComponent(fondo.id)}`,
-      `RUN ${fondo.run}`,
+/** Todas las series de todos los fondos en un día ("2026-12-06"). */
+export function descargarReporteDiario(fecha: string): Promise<SerieAafm[]> {
+  return reporteCompleto({ date: fecha }, `reporte del ${fecha}`);
+}
+
+/** Cada día de una serie entre dos fechas (incluidas). */
+export async function descargarDiasDeSerie(
+  idSerie: string,
+  desde: string,
+  hasta: string,
+): Promise<DiaSerie[]> {
+  return diasDeSerie(
+    await reporteCompleto(
+      { share_class_id: idSerie, start_date: desde, end_date: hasta },
+      `serie ${idSerie}`,
     ),
   );
 }

@@ -13,6 +13,7 @@ import {
   type ResumenFondo,
   type Universos,
 } from "@/lib/calculos/fondos";
+import { cierreDeMes, perfilDeuda, type PerfilDeuda } from "@/lib/calculos/deuda";
 import {
   descargarCartera,
   descargarListadoFondos,
@@ -119,6 +120,8 @@ export interface DetalleFondo extends ResumenFondo {
   fuente: typeof FUENTE_FONDOS;
   inversiones: InversionFondo[];
   porPais: { pais: string; porcentaje: number }[];
+  /** Cómo es su deuda; `null` si casi no tiene bonos ni depósitos. */
+  deuda: PerfilDeuda | null;
 }
 
 /** La cartera cambia una vez al mes: basta con revisarla una vez al día. */
@@ -173,11 +176,13 @@ export async function obtenerDetalleFondo(run: string): Promise<DetalleFondo | n
   const [resumen] = resumirFondos(delFondo, fichas);
   if (!resumen) return null;
   const inversiones = inversionesDeFondo(delFondo, run, UNIVERSOS);
+  const periodo = periodoDe.get(run)!;
   return {
-    periodo: periodoDe.get(run)!,
+    periodo,
     fuente: FUENTE_FONDOS,
     ...resumen,
     inversiones,
     porPais: porPais(inversiones),
+    deuda: perfilDeuda(inversiones, cierreDeMes(periodo)),
   };
 }

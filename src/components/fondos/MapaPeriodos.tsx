@@ -5,8 +5,8 @@ import { useState } from "react";
 import { PERIODOS_FONDO, type PeriodoFondo } from "@/config/fondos";
 import type { CeldaPeso } from "@/lib/fondos-vista";
 import { formatearNumero } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { Variacion } from "@/components/mercado/Variacion";
+import { Chips } from "./Chips";
 import { MapaPesos } from "./MapaPesos";
 
 const esPeriodo = (v: string | null): v is PeriodoFondo => PERIODOS_FONDO.some((p) => p.id === v);
@@ -40,28 +40,12 @@ export function MapaPeriodos({ celdas, movimiento }: PropsMapaPeriodos) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        role="group"
-        aria-label="Periodo del mapa"
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-      >
-        {PERIODOS_FONDO.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={periodo === p.id}
-            onClick={() => elegir(p.id)}
-            className={cn(
-              "flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors duration-150",
-              periodo === p.id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border-strong bg-surface text-text hover:bg-surface-2",
-            )}
-          >
-            {p.nombre}
-          </button>
-        ))}
-      </div>
+      <Chips
+        etiqueta="Periodo del mapa"
+        opciones={PERIODOS_FONDO}
+        activo={periodo}
+        onElegir={elegir}
+      />
 
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Variacion valor={mov?.variacion ?? null} className="text-3xl font-semibold" />

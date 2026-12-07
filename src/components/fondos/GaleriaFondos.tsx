@@ -7,9 +7,10 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { MAX_TARJETAS } from "@/config/fondos";
 import { CATEGORIAS_FONDO, type CategoriaFondo, type TotalPorTipo } from "@/lib/calculos/fondos";
 import type { CeldaPeso } from "@/lib/fondos-vista";
+import type { PeriodoRentabilidad } from "@/lib/providers/aafm";
 import { formatearNumero } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { Variacion } from "@/components/mercado/Variacion";
+import { Chips } from "./Chips";
 import { MiniMapa } from "./MapaPesos";
 import { BarraMezcla, NOMBRE_GRUPO } from "./MezclaFondo";
 
@@ -26,6 +27,8 @@ export interface TarjetaFondo {
   variacionHoy: number | null;
   /** "Cartera de octubre" si su administradora aún no informa el último mes. */
   aviso: string | null;
+  /** Rentabilidad real del fondo (AAFM, D49); `null` si no hay. */
+  rentabilidad: Record<PeriodoRentabilidad, number | null> | null;
   /** Fondo vigente sin ninguna cartera informada en los últimos meses: se puede buscar, no abrir. */
   sinCartera?: boolean;
 }
@@ -44,6 +47,50 @@ function principal(t: TarjetaFondo): string {
   return `${formatearNumero(valor, 0)}% ${NOMBRE_GRUPO[grupo as keyof TotalPorTipo].toLowerCase()}`;
 }
 
+/** La rentabilidad más larga que tenga el fondo, para su tarjeta: 1 año, o 6 o 3 meses si es nuevo. */
+function rentaPrincipal(t: TarjetaFondo): { valor: number; frase: string } | null {
+  const r = t.rentabilidad;
+  if (!r) return null;
+  if (r.unAño !== null) return { valor: r.unAño, frase: "en 1 año" };
+  if (r.seisMeses !== null) return { valor: r.seisMeses, frase: "en 6 meses" };
+  if (r.tresMeses !== null) return { valor: r.tresMeses, frase: "en 3 meses" };
+  return null;
+}
+
+/** Para los fondos sin acciones chilenas: su rentabilidad real en vez del mapa. */
+function CabeceraRenta({ t }: { t: TarjetaFondo }) {
+  const renta = rentaPrincipal(t);
+  const secundarias = [
+    { frase: "6 meses", valor: t.rentabilidad?.seisMeses ?? null },
+    { frase: "este mes", valor: t.rentabilidad?.mes ?? null },
+  ].filter((s) => s.valor !== null && renta?.frase !== `en ${s.frase}`);
+  return (
+    <div className="flex aspect-[300/132] flex-col justify-between gap-2 rounded-md bg-surface-2 p-3">
+      {renta ? (
+        <div className="flex flex-col gap-0.5">
+          <span className="text-2xs tracking-wide text-text-subtle uppercase">
+            Rentó {renta.frase}
+          </span>
+          <Variacion valor={renta.valor / 100} className="text-3xl font-semibold" />
+          {secundarias.length > 0 && (
+            <span className="text-xs text-text-muted">
+              {secundarias.map((s, i) => (
+                <span key={s.frase}>
+                  {i > 0 && " · "}
+                  {s.frase} <Variacion valor={s.valor! / 100} />
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
+      ) : (
+        <span className="text-xs text-text-muted">Sin acciones chilenas para el mapa</span>
+      )}
+      <BarraMezcla totalPorTipo={t.totalPorTipo} />
+    </div>
+  );
+}
+
 function TarjetaSinCartera({ t }: { t: TarjetaFondo }) {
   return (
     <li className="flex h-full flex-col gap-2.5 rounded-lg border border-dashed border-border bg-surface p-3">
@@ -58,6 +105,7 @@ function TarjetaSinCartera({ t }: { t: TarjetaFondo }) {
 
 function Tarjeta({ t }: { t: TarjetaFondo }) {
   if (t.sinCartera) return <TarjetaSinCartera t={t} />;
+  const renta = rentaPrincipal(t);
   return (
     <li>
       <Link
@@ -69,14 +117,17 @@ function Tarjeta({ t }: { t: TarjetaFondo }) {
             <MiniMapa celdas={t.celdas} />
           </div>
         ) : (
-          <div className="flex aspect-[300/132] flex-col justify-end gap-2 rounded-md bg-surface-2 p-3">
-            <span className="text-xs text-text-muted">Sin acciones chilenas para el mapa</span>
-            <BarraMezcla totalPorTipo={t.totalPorTipo} />
-          </div>
+          <CabeceraRenta t={t} />
         )}
         <span className="line-clamp-2 text-md leading-snug font-semibold text-text">
           {t.nombre}
         </span>
+        {t.celdas && renta && (
+          <span className="text-xs text-text-muted">
+            El fondo rentó <Variacion valor={renta.valor / 100} className="font-medium" />{" "}
+            {renta.frase}
+          </span>
+        )}
         {t.aviso && <span className="text-xs text-text-subtle">{t.aviso}</span>}
         <span className="mt-auto flex items-end justify-between gap-3 text-sm">
           <span className="min-w-0 truncate text-text-muted">{t.administradora ?? "—"}</span>
@@ -92,14 +143,7 @@ function Tarjeta({ t }: { t: TarjetaFondo }) {
 }
 
 /** Galería de fondos: buscador, grupos y tarjetas con mapa. Lee y escribe `?q=` y `?tipo=`. */
-export function GaleriaFondos({
-  tarjetas,
-  ranking,
-}: {
-  tarjetas: readonly TarjetaFondo[];
-  /** Ranking de rentabilidad: se muestra mientras no se busca nada. */
-  ranking?: React.ReactNode;
-}) {
+export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] }) {
   const params = useSearchParams();
   const [consulta, setConsulta] = useState(params.get("q") ?? "");
   const tipoInicial = params.get("tipo");
@@ -176,8 +220,6 @@ export function GaleriaFondos({
         )}
       </div>
 
-      {!texto && ranking}
-
       {texto ? (
         <p role="status" className="text-sm text-text-muted">
           {visibles.length === 0
@@ -186,36 +228,18 @@ export function GaleriaFondos({
           {visibles.length > MAX_TARJETAS && `: se muestran los primeros ${MAX_TARJETAS}`}
         </p>
       ) : (
-        <div
-          role="group"
-          aria-label="Tipo de fondo"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-        >
-          {[...CATEGORIAS_FONDO, { id: "todos" as const, nombre: "Todos" }].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-pressed={filtro === c.id}
-              onClick={() => {
-                setFiltro(c.id);
-                recordar(consulta, c.id);
-              }}
-              className={cn(
-                "flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors duration-150",
-                filtro === c.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border-strong bg-surface text-text hover:bg-surface-2",
-              )}
-            >
-              {c.nombre}
-              <span
-                className={cn("tabular-nums", filtro === c.id ? "opacity-80" : "text-text-subtle")}
-              >
-                {conteos.get(c.id) ?? 0}
-              </span>
-            </button>
-          ))}
-        </div>
+        <Chips
+          etiqueta="Tipo de fondo"
+          opciones={[...CATEGORIAS_FONDO, { id: "todos" as const, nombre: "Todos" }].map((c) => ({
+            ...c,
+            extra: conteos.get(c.id) ?? 0,
+          }))}
+          activo={filtro}
+          onElegir={(id) => {
+            setFiltro(id);
+            recordar(consulta, id);
+          }}
+        />
       )}
 
       <ul

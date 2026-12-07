@@ -31,8 +31,8 @@ const FUENTES = [
   },
   {
     nombre: "Asociación de Fondos Mutuos (AAFM), con datos de RiskAmerica",
-    uso: "Rentabilidad de cada fondo mutuo en el mes, 3 meses, 6 meses y 1 año, para el ranking de la galería de fondos.",
-    nota: "Es la que muestra su comparador público. Se usa la serie de entrada de cada fondo (sin APV, institucionales ni montos mínimos altos), neta de comisiones y en su moneda. Se revisa una vez al día.",
+    uso: "Rentabilidad y valor cuota diario de cada fondo mutuo: el ranking, la rentabilidad de las tarjetas y el gráfico de cada fondo.",
+    nota: "Es la que muestra su comparador público. Se usa la serie de entrada de cada fondo (sin APV, institucionales ni montos mínimos altos), neta de comisiones y en su moneda. El gráfico divide el valor cuota de cada día por el del inicio y suma los dividendos repartidos, como la cifra oficial. Se revisa una vez al día.",
   },
   {
     nombre: "Superintendencia de Pensiones (SP)",
@@ -78,7 +78,7 @@ const METODOLOGIA = [
   {
     titulo: "Fondos mutuos",
     texto:
-      "Se agrupan por RUN, que es único, y se suman las filas repetidas de un mismo instrumento. Cada administradora informa su cartera en distintos días del mes: si un fondo aún no informa el último mes, se muestra con su cartera anterior y se dice de qué mes es. El mapa de cada fondo muestra sus acciones chilenas: el tamaño es su peso en la cartera informada y el color, cuánto cambió cada acción en el periodo elegido (hoy, 1 semana, 1 mes, 3 meses, 6 meses o 1 año, contados en sesiones de bolsa: 5, 21, 63, 126 y 252). La cifra grande promedia esos cambios según la cartera del cierre de mes; no es la rentabilidad del fondo, que además tiene bonos, caja y comisiones, y pudo cambiar su cartera desde entonces. “Contra el IPSA” compara el reparto de sus acciones chilenas con el del ETF It Now MSCI IPSA, que replica el índice: la coincidencia es la suma de los pesos que tienen en común. Los grupos de la galería (acciones chilenas, mixtos, bonos y depósitos, inversión extranjera) los arma Andes con la cartera; no son las categorías oficiales de cada fondo.",
+      "Se agrupan por RUN, que es único, y se suman las filas repetidas de un mismo instrumento. Cada administradora informa su cartera en distintos días del mes: si un fondo aún no informa el último mes, se muestra con su cartera anterior y se dice de qué mes es. El mapa de cada fondo muestra sus acciones chilenas: el tamaño es su peso en la cartera informada y el color, cuánto cambió cada acción en el periodo elegido (hoy, 1 semana, 1 mes, 3 meses, 6 meses o 1 año, contados en sesiones de bolsa: 5, 21, 63, 126 y 252). La cifra grande promedia esos cambios según la cartera del cierre de mes; no es la rentabilidad del fondo, que además tiene bonos, caja y comisiones, y pudo cambiar su cartera desde entonces. “Contra el IPSA” compara el reparto de sus acciones chilenas con el del ETF It Now MSCI IPSA, que replica el índice: la coincidencia es la suma de los pesos que tienen en común. Los grupos de la galería (acciones chilenas, mixtos, bonos y depósitos, inversión extranjera) los arma Andes con la cartera; no son las categorías oficiales de cada fondo. “Cómo es su deuda” resume quién emite, cuándo vence, en qué moneda está y qué clasificación tiene la deuda del fondo, según esa misma cartera (plazo, moneda y clasificación solo existen para la deuda emitida en Chile). “Cuánto ha rentado” es la rentabilidad real de su valor cuota según la AAFM. Calcularla con los pesos de la cartera no sería confiable: la cartera es mensual, los bonos chilenos no tienen precios diarios gratuitos y faltan comisiones y caja.",
   },
   {
     titulo: "AFP",

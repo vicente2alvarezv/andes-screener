@@ -6,7 +6,7 @@ import { EsqueletoMercado } from "@/components/mercado/EsqueletoMercado";
 export const metadata: Metadata = {
   title: "Fondos mutuos",
   description:
-    "Qué hay dentro de cada fondo mutuo chileno: sus acciones en un mapa de calor con la variación de hoy, su mezcla por tipo de instrumento y su parecido con el IPSA.",
+    "Cuánto ha rentado cada fondo mutuo chileno y qué tiene dentro: ranking por periodo, rentabilidad de su valor cuota, sus acciones en un mapa de calor, su deuda y su parecido con el IPSA.",
 };
 
 export default function PaginaFondos() {
@@ -15,8 +15,9 @@ export default function PaginaFondos() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold text-text md:text-3xl">Fondos mutuos</h1>
         <p className="max-w-3xl text-md text-text-muted">
-          Qué hay dentro de cada fondo chileno. Elige uno para ver sus acciones en el mapa de calor,
-          en qué invierte y cuánto se parece al IPSA.
+          Cuánto ha rentado cada fondo chileno y qué tiene dentro. Elige uno para ver su
+          rentabilidad, sus acciones en el mapa de calor, cómo es su deuda y cuánto se parece al
+          IPSA.
         </p>
       </div>
       <Suspense fallback={<EsqueletoMercado />}>

@@ -30,7 +30,8 @@ import { AvisoCartera } from "./AvisoCartera";
 import { cotizacionesDe, variacionesDe } from "./datos-comunes";
 import { MapaPesos } from "./MapaPesos";
 import { MapaPeriodos, type PropsMapaPeriodos } from "./MapaPeriodos";
-import { MezclaPorTipo, PorPais, PrincipalesInversiones } from "./MezclaFondo";
+import { DatosRentabilidad } from "./DatosRentabilidad";
+import { DeudaDelFondo, MezclaPorTipo, PorPais, PrincipalesInversiones } from "./MezclaFondo";
 
 /** Acciones chilenas del fondo (las que van al mapa), de mayor a menor. */
 const accionesChilenas = (d: DetalleFondo): PesoAccion[] =>
@@ -171,6 +172,14 @@ export async function DatosFondo({ run }: { run: string }) {
   const acciones = accionesChilenas(fondo);
   const categoria = CATEGORIAS_FONDO.find((c) => c.id === categoriaFondo(fondo))!;
   const administradora = administradoraCorta(fondo.administradora);
+  // La rentabilidad real va arriba en los fondos sin mapa, y bajo el mapa en los de acciones.
+  const rentabilidad = (
+    <Panel titulo="Cuánto ha rentado">
+      <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-surface-2" />}>
+        <DatosRentabilidad run={fondo.run} />
+      </Suspense>
+    </Panel>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -205,8 +214,8 @@ export async function DatosFondo({ run }: { run: string }) {
       <AvisoCartera periodo={fondo.periodo} url={fondo.fuente.url} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo="Cómo les ha ido a sus acciones chilenas">
-          {acciones.length > 0 ? (
+        {acciones.length > 0 ? (
+          <Panel titulo="Cómo les ha ido a sus acciones chilenas">
             <Suspense fallback={null}>
               <MapaPeriodos
                 celdas={
@@ -224,13 +233,10 @@ export async function DatosFondo({ run }: { run: string }) {
                 }
               />
             </Suspense>
-          ) : (
-            <p className="text-sm text-text-muted">
-              Este fondo no tiene acciones chilenas en su cartera, así que no hay mapa. Abajo está
-              en qué invierte.
-            </p>
-          )}
-        </Panel>
+          </Panel>
+        ) : (
+          rentabilidad
+        )}
         <div className="flex flex-col gap-4">
           <Panel titulo="En qué invierte">
             <MezclaPorTipo totalPorTipo={fondo.totalPorTipo} />
@@ -240,6 +246,14 @@ export async function DatosFondo({ run }: { run: string }) {
           </Panel>
         </div>
       </div>
+
+      {acciones.length > 0 && rentabilidad}
+
+      {fondo.deuda && (
+        <Panel titulo="Cómo es su deuda">
+          <DeudaDelFondo perfil={fondo.deuda} />
+        </Panel>
+      )}
 
       <Panel titulo="Sus 10 inversiones más grandes">
         <PrincipalesInversiones inversiones={fondo.inversiones} />

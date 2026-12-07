@@ -14,7 +14,8 @@ test("desde el menú se llega a la galería de fondos, se busca uno y se abre su
   await expect(page).toHaveURL(/\/fondos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Fondos mutuos" })).toBeVisible();
   await expect(menu.getByRole("link", { name: /Fondos/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText(/Cartera al \d+ de \w+ de \d{4}/)).toBeVisible();
+  // Con el servidor recién encendido baja la cartera de la CMF y espera hasta 4 s a la AAFM.
+  await expect(page.getByText(/Cartera al \d+ de \w+ de \d{4}/)).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole("searchbox", { name: "Buscar fondo mutuo" }).fill("it now ipsa");
   await expect(page).toHaveURL(/q=it/);
@@ -86,14 +87,35 @@ test("el ranking de fondos cambia de periodo y de tipo, y queda ordenado", async
     "aria-pressed",
     "true",
   );
-  const filas = ranking.getByRole("list", { name: "Ranking de fondos" }).getByRole("link");
-  await expect(filas.first()).toBeVisible();
-  const valores = (await filas.allTextContents()).map(porcentaje);
+  // Los 3 primeros van en el podio y del 4 en adelante, en la lista.
+  const podio = ranking.getByRole("list", { name: "Podio del ranking" }).getByRole("link");
+  const resto = ranking.getByRole("list", { name: "Ranking de fondos" }).getByRole("link");
+  await expect(podio).toHaveCount(3);
+  const valores = [...(await podio.allTextContents()), ...(await resto.allTextContents())].map(
+    porcentaje,
+  );
   expect(valores.every(Number.isFinite)).toBe(true);
-  expect(valores.length).toBeGreaterThan(1);
+  expect(valores.length).toBeGreaterThan(3);
   expect(valores).toEqual([...valores].sort((a, b) => b - a));
-  await filas.first().click();
+  await podio.first().click();
   await expect(page).toHaveURL(/\/fondos\/\d+$/);
+});
+
+test("un fondo de bonos muestra cuánto rentó y cómo es su deuda", async ({ page }) => {
+  await page.goto("/fondos/8118");
+  const renta = page.getByRole("region", { name: "Cuánto ha rentado" });
+  await expect(renta.getByRole("img", { name: /Rentabilidad acumulada/ })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(renta.getByText(/rentó el fondo en 1 año \(serie A\)/)).toBeVisible();
+  await renta.getByRole("button", { name: "6 meses" }).click();
+  await expect(renta.getByText(/rentó el fondo en 6 meses/)).toBeVisible();
+  const deuda = page.getByRole("region", { name: "Cómo es su deuda" });
+  await expect(deuda.getByText("Quién emite")).toBeVisible();
+  await expect(deuda.getByText("En UF", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bono de la Tesorería en UF").first()).toBeVisible();
+  // Sin acciones chilenas no hay panel de mapa vacío.
+  await expect(page.getByRole("region", { name: /acciones chilenas/ })).toHaveCount(0);
 });
 
 test("un RUN que no existe muestra la página de no encontrado", async ({ page }) => {
