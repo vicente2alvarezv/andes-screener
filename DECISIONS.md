@@ -365,8 +365,8 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
   pueden sumar menos de 100 %: el resto es caja u otros activos que la cartera no detalla, y no se rellena.
 - Contrato público para Cumbre, como D41:
   - `GET /api/fondos` → `{ periodo: "AAAA-MM", fuente: { nombre, url }, fondos: [{ run, nombre,
-    nombreLargo?, administradora?, totalPorTipo: { acciones, bonos, depositos, fondos, otros },
-    acciones, extranjero }] }`. `acciones` es el % en acciones **chilenas** (las que se pueden pintar en
+nombreLargo?, administradora?, totalPorTipo: { acciones, bonos, depositos, fondos, otros },
+acciones, extranjero }] }`. `acciones` es el % en acciones **chilenas** (las que se pueden pintar en
     el mapa); `totalPorTipo.acciones` incluye también las extranjeras. `extranjero` es el % del archivo EXTR.
   - `GET /api/fondos?run=9019` → lo mismo del fondo, más `periodo`, `fuente`, `porPais` e
     `inversiones: [{ nemotecnico, nombre?, tipo, grupo, pais, porcentaje, clave }]`, de mayor a menor.
