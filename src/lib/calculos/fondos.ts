@@ -1,0 +1,153 @@
+import type { ClaveInversion } from "@/lib/inversiones";
+import { claveInversion } from "@/lib/inversiones";
+import {
+  grupoDeTipo,
+  TIPOS_INSTRUMENTO,
+  type FichaFondo,
+  type FilaCartera,
+  type GrupoInstrumento,
+} from "@/lib/providers/cmf-fondos";
+
+export type TotalPorTipo = Record<GrupoInstrumento, number>;
+
+/** Un fondo en la lista: cuánto tiene en cada tipo de instrumento. Contrato público (D44). */
+export interface ResumenFondo {
+  run: string;
+  /** Nombre corto que usa la CMF en la cartera (20 caracteres). */
+  nombre: string;
+  /** Nombre completo y administradora, del listado de fondos vigentes (si respondió). */
+  nombreLargo?: string;
+  administradora?: string;
+  /** % del activo en cada grupo, sumando inversiones nacionales y extranjeras. */
+  totalPorTipo: TotalPorTipo;
+  /** % del activo en acciones chilenas: las que se pueden pintar en el mapa de Andes. */
+  acciones: number;
+  /** % del activo en inversiones extranjeras (archivo EXTR). */
+  extranjero: number;
+}
+
+export interface InversionFondo {
+  nemotecnico: string;
+  /** Emisor (extranjeras) o nombre de la empresa si Andes la cotiza. */
+  nombre?: string;
+  /** Código de la CMF (ACC, BB, CFME…). */
+  tipo: string;
+  grupo: GrupoInstrumento;
+  pais: string;
+  porcentaje: number;
+  /** `chile:TICKER` o `internacional:TICKER` si es una acción que Andes ya cotiza. */
+  clave: ClaveInversion | null;
+}
+
+/** Empresas que Andes cotiza, para reconocerlas dentro de una cartera. */
+export interface Universos {
+  chile: ReadonlyMap<string, string>;
+  internacional: ReadonlyMap<string, string>;
+}
+
+const redondear = (v: number, decimales = 2) => Number(v.toFixed(decimales));
+
+/**
+ * ¿Es una acción que Andes ya cotiza? Las chilenas usan el mismo nemotécnico que la bolsa (SQM-B).
+ * Las extranjeras vienen al estilo Bloomberg ("BAP US EQUITY"): solo se reconocen las de EE.UU.
+ */
+export function claveDeFila(fila: FilaCartera, universos: Universos): ClaveInversion | null {
+  if (grupoDeTipo(fila.tipo) !== "acciones") return null;
+  if (fila.archivo === "NACI") {
+    return universos.chile.has(fila.nemotecnico) ? claveInversion("chile", fila.nemotecnico) : null;
+  }
+  const [ticker, bolsa] = fila.nemotecnico.toUpperCase().split(/\s+/);
+  return bolsa === "US" && ticker && universos.internacional.has(ticker)
+    ? claveInversion("internacional", ticker)
+    : null;
+}
+
+const totalVacio = (): TotalPorTipo =>
+  Object.fromEntries(TIPOS_INSTRUMENTO.map((t) => [t, 0])) as TotalPorTipo;
+
+/**
+ * Agrupa por RUN, no por nombre: hay nombres repetidos entre administradoras ("CHILE EQUITIES"
+ * sumaba 198 % al juntarlos por nombre).
+ */
+export function resumirFondos(
+  filas: readonly FilaCartera[],
+  fichas: ReadonlyMap<string, FichaFondo> = new Map(),
+): ResumenFondo[] {
+  const porRun = new Map<string, ResumenFondo>();
+  for (const fila of filas) {
+    let fondo = porRun.get(fila.run);
+    if (!fondo) {
+      const ficha = fichas.get(fila.run);
+      fondo = {
+        run: fila.run,
+        nombre: fila.nombreFondo,
+        ...(ficha ? { nombreLargo: ficha.nombreLargo, administradora: ficha.administradora } : {}),
+        totalPorTipo: totalVacio(),
+        acciones: 0,
+        extranjero: 0,
+      };
+      porRun.set(fila.run, fondo);
+    }
+    const grupo = grupoDeTipo(fila.tipo);
+    fondo.totalPorTipo[grupo] += fila.porcentaje;
+    if (fila.archivo === "EXTR") fondo.extranjero += fila.porcentaje;
+    else if (grupo === "acciones") fondo.acciones += fila.porcentaje;
+  }
+  return [...porRun.values()]
+    .map((f) => ({
+      ...f,
+      totalPorTipo: Object.fromEntries(
+        TIPOS_INSTRUMENTO.map((t) => [t, redondear(f.totalPorTipo[t])]),
+      ) as TotalPorTipo,
+      acciones: redondear(f.acciones),
+      extranjero: redondear(f.extranjero),
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.run.localeCompare(b.run));
+}
+
+/**
+ * Inversiones de un fondo, de mayor a menor. Una misma acción o bono puede venir en varias filas
+ * (compras en distintas fechas o custodios): se suman.
+ */
+export function inversionesDeFondo(
+  filas: readonly FilaCartera[],
+  run: string,
+  universos: Universos,
+): InversionFondo[] {
+  const porInstrumento = new Map<string, InversionFondo>();
+  for (const fila of filas) {
+    if (fila.run !== run) continue;
+    const llave = `${fila.archivo}|${fila.nemotecnico}|${fila.tipo}`;
+    const existente = porInstrumento.get(llave);
+    if (existente) {
+      existente.porcentaje += fila.porcentaje;
+      continue;
+    }
+    const clave = claveDeFila(fila, universos);
+    const [mercado, ticker] = clave ? (clave.split(":") as [keyof Universos, string]) : [];
+    const nombre = mercado && ticker ? universos[mercado].get(ticker) : (fila.emisor ?? undefined);
+    porInstrumento.set(llave, {
+      nemotecnico: fila.nemotecnico,
+      ...(nombre ? { nombre } : {}),
+      tipo: fila.tipo,
+      grupo: grupoDeTipo(fila.tipo),
+      pais: fila.pais,
+      porcentaje: fila.porcentaje,
+      clave,
+    });
+  }
+  return [...porInstrumento.values()]
+    .map((i) => ({ ...i, porcentaje: redondear(i.porcentaje, 3) }))
+    .sort((a, b) => b.porcentaje - a.porcentaje);
+}
+
+/** % del activo por país del emisor, de mayor a menor. */
+export function porPais(
+  inversiones: readonly InversionFondo[],
+): { pais: string; porcentaje: number }[] {
+  const suma = new Map<string, number>();
+  for (const i of inversiones) suma.set(i.pais, (suma.get(i.pais) ?? 0) + i.porcentaje);
+  return [...suma.entries()]
+    .map(([pais, porcentaje]) => ({ pais, porcentaje: redondear(porcentaje) }))
+    .sort((a, b) => b.porcentaje - a.porcentaje);
+}

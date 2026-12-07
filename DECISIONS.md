@@ -338,6 +338,43 @@ con **(aprobada)** se consultaron con la persona a cargo del proyecto.
 - Una barra de Yahoo incoherente (máximo bajo la apertura o el cierre) o un día armado con barras
   intradía (D22) va sin apertura, máximo ni mínimo: se dibuja solo el cierre en vez de inventarlos.
 
+### D43 · Velas chilenas sin la apertura de Yahoo (2026-12-07)
+
+- En `.SN`, Yahoo entrega la apertura diaria igual al mínimo del día casi siempre (SQM-B: 53 de 60
+  sesiones; Banco de Chile y Falabella, ~50 de 60). La primera barra de 5 minutos muestra otra apertura
+  (SQM-B el 2026-11-09: 55.706, no 54.325). Con ese dato las velas de Cumbre salían verdes aunque la
+  acción bajara. El máximo y el mínimo sí calzan con las barras intradía.
+- En `/api/velas?mercado=chile`, una vela con la apertura igual al máximo o al mínimo va sin apertura,
+  máximo ni mínimo (solo cierre), igual que las incoherentes de D42. La forma de la respuesta no cambia.
+  Se pierden también algunos días reales que abrieron en su extremo: mejor eso que una vela falsa.
+- EE.UU. no cambia. Pendiente posible: reconstruir la apertura con la primera barra de 5 minutos
+  (Yahoo solo guarda ~60 sesiones).
+
+### D44 · Fondos mutuos desde la cartera mensual de la CMF (2026-12-07)
+
+- Fuente: la cartera de inversiones de los fondos mutuos que publica la CMF (Circular 1333), gratis y
+  sin clave: `POST ffm_download.php` con `mm`, `aa` y `cartera=NACI|EXTR`. Viene separada por `;` y en
+  UTF-8 (no Latin-1). Si el mes no está publicado responde "Sin información"; se prueba el mes anterior
+  y hasta tres meses atrás. Noviembre 2026 ya estaba el 7 de diciembre: 403 fondos.
+- El listado de fondos vigentes de la CMF (`consulta.php?entidad=RGFMU`) agrega nombre completo y
+  administradora. Si falla, la cartera se entrega igual, sin esos dos campos.
+- Se agrupa por RUN: hay nombres repetidos entre administradoras. Una misma acción puede venir en varias
+  filas de un fondo (VAPORES aparece 4 veces en BICE Chile Selectivo): se suman.
+- Grupos: acciones (ACC, ACE, ADR), bonos (bonos, letras y pagarés), depósitos (DPC, DPL, DPSA), fondos
+  (cuotas de fondos y ETF) y otros (todo código que no esté en la lista). Los porcentajes informados
+  pueden sumar menos de 100 %: el resto es caja u otros activos que la cartera no detalla, y no se rellena.
+- Contrato público para Cumbre, como D41:
+  - `GET /api/fondos` → `{ periodo: "AAAA-MM", fuente: { nombre, url }, fondos: [{ run, nombre,
+    nombreLargo?, administradora?, totalPorTipo: { acciones, bonos, depositos, fondos, otros },
+    acciones, extranjero }] }`. `acciones` es el % en acciones **chilenas** (las que se pueden pintar en
+    el mapa); `totalPorTipo.acciones` incluye también las extranjeras. `extranjero` es el % del archivo EXTR.
+  - `GET /api/fondos?run=9019` → lo mismo del fondo, más `periodo`, `fuente`, `porPais` e
+    `inversiones: [{ nemotecnico, nombre?, tipo, grupo, pais, porcentaje, clave }]`, de mayor a menor.
+    `clave` es `chile:TICKER` o `internacional:TICKER` si Andes ya cotiza esa acción (las extranjeras
+    solo si vienen como "TICKER US …"); si no, `null`. 404 si el RUN no está en la cartera del mes.
+  - 502 con un mensaje si la CMF no responde. Caché de un día (la fuente cambia una vez al mes).
+- El país es el del emisor: un ETF irlandés que invierte en Asia cuenta como Irlanda (IE).
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

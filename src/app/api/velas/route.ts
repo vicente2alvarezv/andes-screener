@@ -45,7 +45,11 @@ export async function GET(request: Request) {
         mercado: serie.mercado,
         ticker: serie.ticker,
         moneda: serie.moneda,
-        velas: velasAjustadas(sesiones.filter((s) => s.fecha >= desde)),
+        velas: velasAjustadas(
+          sesiones.filter((s) => s.fecha >= desde),
+          // Solo Santiago trae la apertura pegada al mínimo (D43).
+          { descartarAperturaEnExtremo: serie.mercado === "chile" },
+        ),
       },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400" } },
     );

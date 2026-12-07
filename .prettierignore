@@ -4,3 +4,5 @@ pnpm-lock.yaml
 playwright-report
 test-results
 AGENTS.md
+# Extractos reales de fuentes: se guardan tal como llegan
+tests/unit/fixtures
