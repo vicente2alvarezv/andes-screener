@@ -29,6 +29,11 @@ const FUENTES = [
     uso: "Cartera mensual de inversiones de cada fondo mutuo (nacional y extranjera), nombre completo y administradora.",
     nota: "Es la cartera al cierre de cada mes, que los fondos informan en los primeros días del mes siguiente. Se revisa una vez al día.",
   },
+  {
+    nombre: "Superintendencia de Pensiones (SP)",
+    uso: "Valor cuota y patrimonio diario de los fondos A a E de cada AFP, su rentabilidad real mensual y su cartera agregada (Cuadro Nº 2).",
+    nota: "Los valores cuota son los confirmados por la SP, que no confirma todas las AFP el mismo día. La rentabilidad es del último mes publicado y la cartera, del cierre del mes que la SP publicó hacia el día 10 del siguiente. Se revisa cada 6 horas.",
+  },
 ] as const;
 
 const METODOLOGIA = [
@@ -69,6 +74,11 @@ const METODOLOGIA = [
     titulo: "Fondos mutuos",
     texto:
       "Se agrupan por RUN, que es único, y se suman las filas repetidas de un mismo instrumento. El mapa de cada fondo muestra sus acciones chilenas: el tamaño es su peso en la cartera informada y el color, la variación de hoy de cada acción. La cifra “sus acciones chilenas hoy” promedia esas variaciones según la cartera del cierre de mes; no es la rentabilidad del fondo, que además tiene bonos, caja y comisiones, y pudo cambiar su cartera desde entonces. “Contra el IPSA” compara el reparto de sus acciones chilenas con el del ETF It Now MSCI IPSA, que replica el índice: la coincidencia es la suma de los pesos que tienen en común. Los grupos de la galería (acciones chilenas, mixtos, bonos y depósitos, inversión extranjera) los arma Andes con la cartera; no son las categorías oficiales de cada fondo.",
+  },
+  {
+    titulo: "AFP",
+    texto:
+      "La rentabilidad real es la que calcula y publica la propia Superintendencia, descontada la variación de la UF; Andes no la recalcula. El mapa compara las 7 AFP en un mismo fondo: el tamaño es su patrimonio en ese fondo el último día que la SP confirmó para todas, y el color, su rentabilidad real en el periodo elegido. “Acciones” agrupa la renta variable (acciones, fondos que invierten en acciones y activos alternativos) y “bonos”, la renta fija (bonos, depósitos y similares), en Chile o en el extranjero. El valor cuota se muestra en pesos, sin descontar la inflación. Las AFP van en orden alfabético: Andes no las ordena por rentabilidad ni recomienda una AFP o un fondo.",
   },
   {
     titulo: "Hora de actualización",

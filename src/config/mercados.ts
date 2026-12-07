@@ -59,6 +59,15 @@ export const FONDOS = {
   atajo: "o",
 } as const;
 
+/** AFP: las 7 administradoras y sus fondos A a E, con datos de la Superintendencia de Pensiones (D46). */
+export const AFP = {
+  id: "afp",
+  nombre: "AFP",
+  titulo: "AFP y fondos de pensiones",
+  ruta: "/afp",
+  atajo: "a",
+} as const;
+
 export type SeccionId = MercadoId | typeof FUTUROS.id;
 
 export const MERCADO_POR_DEFECTO: MercadoId = "chile";
@@ -85,7 +94,7 @@ export const enlaceAgregar = (clave: string) =>
   `${INVERSIONES.ruta}?agregar=${encodeURIComponent(clave)}`;
 
 /** Opciones del menú principal. */
-export type OpcionMenuId = SeccionId | typeof FONDOS.id | typeof INVERSIONES.id;
+export type OpcionMenuId = SeccionId | typeof FONDOS.id | typeof AFP.id | typeof INVERSIONES.id;
 
 /** Devuelve el mercado al que pertenece una ruta (`/chile/SQM-B` → `chile`). */
 export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
@@ -95,6 +104,8 @@ export function mercadoDesdeRuta(pathname: string | null): MercadoId | null {
 
 /** Qué opción del menú corresponde a una ruta (`/fondos/8142` → Fondos). */
 export function opcionDesdeRuta(ruta: string | null): OpcionMenuId | null {
-  if (ruta === FONDOS.ruta || ruta?.startsWith(FONDOS.ruta + "/")) return FONDOS.id;
+  for (const seccion of [FONDOS, AFP]) {
+    if (ruta === seccion.ruta || ruta?.startsWith(seccion.ruta + "/")) return seccion.id;
+  }
   return [FUTUROS, INVERSIONES].find((s) => s.ruta === ruta)?.id ?? mercadoDesdeRuta(ruta);
 }

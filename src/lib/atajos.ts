@@ -1,4 +1,5 @@
 import {
+  AFP,
   FONDOS,
   FUTUROS,
   INVERSIONES,
@@ -25,7 +26,7 @@ type EventoTeclado = Pick<
 >;
 
 /**
- * Traduce una tecla a una sección (`c` → Chile, `i` → Estados Unidos, `f` → Futuros, `o` → Fondos, `m` → Mis inversiones).
+ * Traduce una tecla a una sección (`c` → Chile, `i` → Estados Unidos, `f` → Futuros, `o` → Fondos, `a` → AFP, `m` → Mis inversiones).
  * Ignora combinaciones con modificadores para no pisar atajos del navegador
  * (Ctrl+C, Cmd+I…) y cualquier tecla mientras se escribe en un campo.
  */
@@ -37,6 +38,7 @@ export function seccionDesdeAtajo(evento: EventoTeclado): OpcionMenuId | null {
   const tecla = evento.key.toLowerCase();
   if (tecla === FUTUROS.atajo) return FUTUROS.id;
   if (tecla === FONDOS.atajo) return FONDOS.id;
+  if (tecla === AFP.atajo) return AFP.id;
   if (tecla === INVERSIONES.atajo) return INVERSIONES.id;
   return MERCADO_IDS.find((id) => MERCADOS[id].atajo === tecla) ?? null;
 }

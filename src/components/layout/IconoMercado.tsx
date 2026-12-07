@@ -1,5 +1,5 @@
-import { ChartPie, Clock, Wallet } from "lucide-react";
-import { FONDOS, INVERSIONES, type OpcionMenuId } from "@/config/mercados";
+import { ChartPie, Clock, PiggyBank, Wallet } from "lucide-react";
+import { AFP, FONDOS, INVERSIONES, type OpcionMenuId } from "@/config/mercados";
 import { cn } from "@/lib/utils";
 
 /**
@@ -68,7 +68,14 @@ export function IconoMercado({
 }) {
   if (mercado === "chile") return <BanderaChile className={className} />;
   if (mercado === "internacional") return <BanderaUsa className={className} />;
-  const Icono = mercado === INVERSIONES.id ? Wallet : mercado === FONDOS.id ? ChartPie : Clock;
+  const Icono =
+    mercado === INVERSIONES.id
+      ? Wallet
+      : mercado === FONDOS.id
+        ? ChartPie
+        : mercado === AFP.id
+          ? PiggyBank
+          : Clock;
   return (
     <Icono aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
   );

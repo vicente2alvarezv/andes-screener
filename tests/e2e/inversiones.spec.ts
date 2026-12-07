@@ -4,7 +4,7 @@ import { CUMBRE_URL } from "../../src/config/mercados";
 test("Mis inversiones lleva a Cumbre", async ({ page }) => {
   await page.goto("/chile");
   const menu = page.getByRole("navigation", { name: "Mercado" });
-  await expect(menu.getByRole("link", { name: /inversiones/i })).toHaveAttribute(
+  await expect(menu.getByRole("link", { name: /inversiones|invertir/i })).toHaveAttribute(
     "href",
     `${CUMBRE_URL}/portafolio`,
   );

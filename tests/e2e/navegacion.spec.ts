@@ -75,7 +75,16 @@ test("el tema claro se recuerda al recargar", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
-for (const ruta of ["/chile", "/internacional", "/futuros", "/fondos", "/fondos/8142", "/acerca"]) {
+for (const ruta of [
+  "/chile",
+  "/internacional",
+  "/futuros",
+  "/fondos",
+  "/fondos/8142",
+  "/afp",
+  "/afp/habitat",
+  "/acerca",
+]) {
   test(`${ruta} no tiene desplazamiento horizontal`, async ({ page }) => {
     await page.goto(ruta);
     await sinScrollHorizontal(page);

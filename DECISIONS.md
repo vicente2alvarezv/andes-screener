@@ -402,6 +402,39 @@ acciones, extranjero }] }`. `acciones` es el % en acciones **chilenas** (las que
   el camino corto del círculo de tonos pasaba por el morado. Solo afecta al mapa plano de respaldo; el
   Relieve 3D tiene su propio pintor.
 
+### D46 · Sección AFP con datos de la Superintendencia de Pensiones (2026-12-07, falta el visto bueno)
+
+- Pedido: las 7 AFP, sus fondos A a E, cómo se reparten y una explicación corta de los fondos.
+- Fuente única, pública y gratuita: la Superintendencia de Pensiones (SP). Sin User-Agent de
+  navegador responde 404. Tres estadísticas, cada una en su propia caché (una caída no borra lo
+  último bueno):
+  - Valor cuota y patrimonio diario por fondo (`vcfAFPxls.php`, CSV con `;`, cifras chilenas; exige
+    `fecconf` = fecha de consulta). Los últimos días pueden venir solo para algunas AFP: el mapa usa
+    la última fecha común a las 7. Caché de 6 horas.
+  - Rentabilidad real mensual (`getRentabilidad.php?tiprent=FP`): la calcula la SP descontando la UF;
+    Andes no la recalcula. Mes, año, 12 meses y promedio desde 2002 (Modelo y Uno no lo tienen).
+  - Cartera agregada por AFP (Cuadro Nº 2, en millones de dólares y % del fondo). Los enlaces van
+    cifrados (`param=`), así que se leen del índice mensual `loadCarAgr.php`. El 2026-12-07 por la
+    tarde ese índice empezó a responder "página no encontrada" también en el navegador, aunque el
+    centro de estadísticas de la SP sigue enlazándolo; los cuadros mismos sí responden. Mientras no
+    vuelva, la cartera aparece como "no disponible".
+- Comisiones: no hay una fuente oficial que se pueda leer de forma automática (la tabla vive en una
+  aplicación de la SP que carga desde un servicio interno). No se muestran cifras; se enlaza la
+  tabla oficial.
+- `GET /api/afp` → `{ fuente, fechaComun, rentabilidad: { periodo, rotulos, sistema } | null,
+cartera: { fecha, total } | null, afps: [{ id, nombre, patrimonio, fondos: [{ tipo, cuota,
+patrimonioComun, rentabilidad, cartera }] }] }`. `?afp=habitat` devuelve `afp` con la serie
+  semanal del valor cuota del último año. 404 si la AFP no existe, 502 si no llega nada de la SP.
+  Porcentajes en % (7,31 = 7,31 %), montos en pesos y la cartera en millones de dólares.
+- `/afp`: explicación de A a E con el % real en acciones de cada fondo y el cambio a fondos
+  generacionales en abril de 2027 (enlace a la SP); mapa de las 7 AFP (tamaño = patrimonio del fondo
+  elegido, color = rentabilidad real del periodo, ±3 % en un mes y ±10 % en el año o 12 meses) con
+  fondo y periodo en la URL; tarjetas por AFP. `/afp/[afp]`: sus cinco fondos con valor cuota,
+  patrimonio, rentabilidad junto al promedio del sistema y en qué invierte.
+- Sin ranking: las AFP van en orden alfabético y toda página dice que la rentabilidad pasada no
+  asegura la futura y que no es una recomendación.
+- Menú: sexta opción "AFP" (tecla A).
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

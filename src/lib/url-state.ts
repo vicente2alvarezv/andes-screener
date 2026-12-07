@@ -1,4 +1,5 @@
 import {
+  AFP,
   FONDOS,
   FUTUROS,
   INVERSIONES,
@@ -45,6 +46,7 @@ export function hrefSeccion(
 ): string {
   if (seccion === INVERSIONES.id) return INVERSIONES.ruta;
   if (seccion === FONDOS.id) return FONDOS.ruta;
+  if (seccion === AFP.id) return AFP.ruta;
   return seccion === FUTUROS.id ? FUTUROS.ruta : hrefMercado(seccion, params);
 }
 
