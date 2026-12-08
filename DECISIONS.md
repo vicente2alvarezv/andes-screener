@@ -614,6 +614,22 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   ejemplo), el error no se guarda: queda el último resultado bueno o, si no hay, el normal. Nunca
   responde con error por esto. Las páginas de Andes no lo usan.
 
+### D56 · Precios en vivo cada segundo en la tabla, y EE.UU. sin aviso de retraso (2026-12-08)
+
+- La persona pidió que el screener refresque cada segundo, como Cumbre, y quitar el aviso de "20
+  minutos de retraso", al menos en Cumbre.
+- Retraso: con la bolsa abierta, los precios de EE.UU. de Yahoo tenían segundos de antigüedad aunque
+  Yahoo declara 15 o 20 min (`exchangeDataDelayedBy`). El aviso era falso: ahora EE.UU. dice "Precios
+  en tiempo real" y la API entrega `retrasoMinutos: 0`. La Bolsa de Santiago sí llega con unos 20 min,
+  así que ese aviso se mantiene: quitarlo haría pasar precios viejos por actuales.
+- Cada segundo: rehacer la página entera cada segundo gastaría el cupo gratis de Vercel en horas. En
+  cambio, `PreciosEnVivo` pide a `/api/precios` (solo precio y hora, liviano) cada segundo, mientras
+  la pestaña está visible y la bolsa abierta. La CDN guarda esa respuesta 1 s y el servidor pregunta
+  a Yahoo una vez cada 5 s (EE.UU.) o 15 s (Chile), mire quien mire: el precio cambia al ritmo de la
+  fuente, no más rápido. Con la bolsa cerrada revisa cada minuto si abrió.
+- Se mueven el precio y la variación de la tabla y de la ficha, con el brillo verde o rojo de §8.5.
+  El mapa en relieve, los rankings y los indicadores siguen renovándose cada 2 o 3 minutos.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

@@ -2,8 +2,12 @@
 export const FUENTE_YAHOO = {
   nombre: "Yahoo Finance",
   oficial: false,
-  /** Retraso declarado por Yahoo (`exchangeDataDelayedBy`), verificado el 2026-12-03. */
-  retrasoMinutos: { chile: 20, internacional: 15 },
+  /**
+   * Retraso real de los precios (D56). Para EE.UU., Yahoo declara 15 o 20 min
+   * (`exchangeDataDelayedBy`), pero el 2026-12-08, con la bolsa abierta, sus precios tenían segundos
+   * de antigüedad: son en tiempo real. La Bolsa de Santiago sí llega con unos 20 min (2026-12-03).
+   */
+  retrasoMinutos: { chile: 20, internacional: 0 },
   tiempoMaximoMs: 5000,
 } as const;
 

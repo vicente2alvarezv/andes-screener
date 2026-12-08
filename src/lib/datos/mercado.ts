@@ -12,7 +12,12 @@ import type { Moneda } from "@/types/mercado";
 import { calcularFila, type FilaVariacion } from "./filas";
 import { calcularIndicador, type TarjetaIndicador } from "./indicadores";
 import { calcularPlato, type DatosPlato } from "./relieve";
-import { aplicarPreciosFrescos, SEGUNDOS_FRESCO, type PrecioFresco } from "./frescos";
+import {
+  aplicarPreciosFrescos,
+  SEGUNDOS_CERRADA,
+  SEGUNDOS_FRESCO,
+  type PrecioFresco,
+} from "./frescos";
 import {
   mapearConLimite,
   obtenerFundamentales,
@@ -147,9 +152,8 @@ export async function obtenerMercado(
  * Últimos precios de todo el universo en una sola petición, con su propia caché corta (D55). Si
  * Yahoo falla (un 429, por ejemplo), el error no se guarda y queda el último resultado bueno.
  */
-async function preciosFrescosCacheados(mercado: MercadoId): Promise<PrecioFresco[]> {
+export async function preciosFrescosCacheados(mercado: MercadoId): Promise<PrecioFresco[]> {
   "use cache: remote";
-  cacheLife({ stale: 30, revalidate: SEGUNDOS_FRESCO[mercado], expire: 3600 });
   const simbolos = DEFINICIONES[mercado].universo.map((e) => e.simboloYahoo);
   const lista = await obtenerFundamentalesSinMemoria(simbolos);
   const precios = lista
@@ -161,6 +165,13 @@ async function preciosFrescosCacheados(mercado: MercadoId): Promise<PrecioFresco
       estadoMercado,
     }));
   if (precios.length < simbolos.length / 2) throw new Error("La fuente no entregó precios frescos");
+  // Con la bolsa cerrada los precios no cambian: no hay para qué preguntar seguido.
+  const abierta = precios.some((p) => p.estadoMercado === "REGULAR");
+  cacheLife({
+    stale: 30,
+    revalidate: abierta ? SEGUNDOS_FRESCO[mercado] : SEGUNDOS_CERRADA,
+    expire: 3600,
+  });
   return precios;
 }
 
@@ -240,7 +251,6 @@ async function calcularMercado(
   // Solo las acciones: los futuros y monedas tienen otro horario.
   const deAcciones = universo.flatMap((e) => fundamentales.get(e.simboloYahoo) ?? []);
   const estados = deAcciones.map((f) => f.estadoMercado);
-  const retraso = deAcciones.find((f) => f.retrasoMinutos != null);
 
   const datos: MercadoCalculado = {
     mercado,
@@ -249,7 +259,8 @@ async function calcularMercado(
     fuente: {
       nombre: FUENTE_YAHOO.nombre,
       oficial: FUENTE_YAHOO.oficial,
-      retrasoMinutos: retraso?.retrasoMinutos ?? FUENTE_YAHOO.retrasoMinutos[mercado],
+      // El medido, no el que declara Yahoo: para EE.UU. declara 15–20 min con precios al segundo (D56).
+      retrasoMinutos: FUENTE_YAHOO.retrasoMinutos[mercado],
     },
     estadoMercado: estados.find((e) => e != null) ?? null,
     actualizadoEn: horas.length ? horas.sort().at(-1)! : null,

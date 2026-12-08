@@ -61,7 +61,10 @@ export function BarraEstado({
         </span>
       )}
       <span>
-        Retraso de hasta {fuente.retrasoMinutos} min · Fuente: {fuente.nombre}
+        {fuente.retrasoMinutos > 0
+          ? `Retraso de hasta ${fuente.retrasoMinutos} min`
+          : "Precios en tiempo real"}{" "}
+        · Fuente: {fuente.nombre}
         {fuente.oficial ? "" : " (no oficial)"}
       </span>
     </div>

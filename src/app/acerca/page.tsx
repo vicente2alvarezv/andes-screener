@@ -12,7 +12,7 @@ const FUENTES = [
   {
     nombre: "Yahoo Finance (no oficial)",
     uso: "Precios, históricos, capitalización, P/U y dividendos de las acciones; MSCI IPSA, dólar de mercado, cobre, S&P 500, DXY, petróleo WTI, oro, bono a 10 años de EE.UU. y el ETF de Chile en Nueva York.",
-    nota: "Declara hasta 20 min de retraso para la Bolsa de Santiago y 15 min para EE.UU. Se consulta como máximo cada 2 minutos.",
+    nota: "La Bolsa de Santiago llega con unos 20 min de retraso. Las acciones de EE.UU. llegan en tiempo real: Yahoo declara 15 a 20 min, pero sus precios tienen segundos de antigüedad (medido el 8 dic 2026). Con la bolsa abierta, los precios de la tabla se renuevan cada pocos segundos.",
   },
   {
     nombre: "Servicio de Impuestos Internos (SII)",

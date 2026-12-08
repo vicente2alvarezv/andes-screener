@@ -4,12 +4,16 @@ import type { FilaVariacion } from "./filas";
 import type { RespuestaMercado } from "./mercado";
 
 /**
- * Cada cuánto se piden precios frescos con `?fresco=1` mientras la bolsa está abierta (D55). Es
- * una sola petición por mercado a la cotización de Yahoo (todas las acciones juntas): 4 por minuto
- * para EE.UU. y 2 para Chile, lejos de los límites. Chile va más lento porque Yahoo lo entrega con
- * 15 a 20 minutos de retraso y no cambia más que una vez por minuto.
+ * Cada cuánto se renuevan los precios en vivo mientras la bolsa está abierta (D55, D56): los que
+ * pide Cumbre con `?fresco=1` y los que la tabla de Andes pide cada segundo a `/api/precios`. Es
+ * una sola petición por mercado a la cotización de Yahoo (todas las acciones juntas), sin importar
+ * cuánta gente mire: 12 por minuto para EE.UU. y 4 para Chile. Chile va más lento porque Yahoo lo
+ * entrega con unos 20 minutos de retraso y no cambia más que una vez por minuto.
  */
-export const SEGUNDOS_FRESCO: Record<MercadoId, number> = { internacional: 15, chile: 30 };
+export const SEGUNDOS_FRESCO: Record<MercadoId, number> = { internacional: 5, chile: 15 };
+
+/** Con la bolsa cerrada, los mismos precios se guardan 2 minutos. */
+export const SEGUNDOS_CERRADA = 120;
 
 export type PrecioFresco = Pick<
   Fundamentales,

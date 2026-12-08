@@ -15,7 +15,7 @@ import {
 } from "@/lib/format";
 import type { MonedaNativa, Punto } from "@/types/mercado";
 import { GraficoLinea } from "./GraficoLinea";
-import { Variacion } from "./Variacion";
+import { PrecioVivo, VariacionViva } from "./PreciosEnVivo";
 
 function Historia({
   mercado,
@@ -132,10 +132,22 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
           </header>
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-3xl font-semibold tracking-tight">
-              {fila.precio === null ? "—" : formatearPrecio(fila.precio, moneda)}
+              <PrecioVivo
+                simbolo={fila.simbolo}
+                precio={fila.precio}
+                hora={fila.horaPrecio}
+                moneda={moneda}
+              />
             </span>
             <span className="text-md">
-              <Variacion valor={fila.variacion} aproximada={fila.aproximada} motivo={fila.motivo} />
+              <VariacionViva
+                simbolo={fila.simbolo}
+                precio={fila.precio}
+                hora={fila.horaPrecio}
+                valor={fila.variacion}
+                aproximada={fila.aproximada}
+                motivo={fila.motivo}
+              />
               <span className="ml-1.5 text-xs text-text-subtle">{periodo.toLowerCase()}</span>
             </span>
           </p>

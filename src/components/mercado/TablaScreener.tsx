@@ -12,8 +12,9 @@ import { escribirOrden, ordenarFilas, type CampoOrden, type Orden } from "@/lib/
 import { cn } from "@/lib/utils";
 import type { MonedaNativa } from "@/types/mercado";
 import { EnlaceAccion } from "./EnlaceAccion";
+import { PrecioVivo, VariacionViva } from "./PreciosEnVivo";
 import { Sparkline } from "./Sparkline";
-import { TEXTO_APROXIMADA, Variacion } from "./Variacion";
+import { TEXTO_APROXIMADA } from "./Variacion";
 
 interface Columna {
   titulo: string;
@@ -149,10 +150,22 @@ export function TablaScreener({ filas, moneda, orden, hrefOrden }: TablaScreener
                   {f.sector}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs text-text tabular-nums">
-                  {f.precio === null ? guion : formatearPrecio(f.precio, moneda)}
+                  <PrecioVivo
+                    simbolo={f.simbolo}
+                    precio={f.precio}
+                    hora={f.horaPrecio}
+                    moneda={moneda}
+                  />
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs">
-                  <Variacion valor={f.variacion} aproximada={f.aproximada} motivo={f.motivo} />
+                  <VariacionViva
+                    simbolo={f.simbolo}
+                    precio={f.precio}
+                    hora={f.horaPrecio}
+                    valor={f.variacion}
+                    aproximada={f.aproximada}
+                    motivo={f.motivo}
+                  />
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-xs text-text-muted tabular-nums">
                   {f.sorpresa === null ? guion : formatearSigma(f.sorpresa)}

@@ -21,6 +21,7 @@ import { FichaAccion } from "./FichaAccion";
 import { MapaCalor } from "./MapaCalor";
 import { Panel } from "./Panel";
 import { PanelDolar } from "./PanelDolar";
+import { PreciosEnVivo } from "./PreciosEnVivo";
 import { BloqueCumbre } from "@/components/inversiones/Cumbre";
 import { Rankings } from "./Rankings";
 import { RefrescoAutomatico } from "./RefrescoAutomatico";
@@ -122,98 +123,101 @@ export async function DatosMercado({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <RefrescoAutomatico cadaSegundos={refresco} pronto={actualizando} />
-      <FichaAccion
-        mercado={mercado}
-        moneda={moneda}
-        periodo={NOMBRE_PERIODO[periodo]}
-        filas={datos.filas.map(paraFicha)}
-      />
-      <Relieve
-        seccion={mercado}
-        datos={datos.plato}
-        hoy={fechaEnZona(ahora / 1000, SITE.zonaHoraria)}
-        abierta={datos.estadoMercado === "REGULAR"}
-        actualizado={datos.consultadoEn && formatearMomento(datos.consultadoEn, ahora)}
-        respaldo={
-          <MapaCalor
-            mercado={mercado}
-            moneda={moneda}
-            filas={datos.filas}
-            periodo={periodo}
-            modo={modo}
-          />
-        }
-      />
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-text-muted">
-        <p className="max-w-2xl">
-          Mientras más grande el bloque, más vale la empresa. El color y la altura dicen cuánto
-          cambió su precio: verde sube, rojo baja.
-          {datos.plato.aproximadas[PERIODOS.indexOf(periodo)] &&
-            " Algunos cambios son aproximados (≈ en la tabla)."}
-          {sinTamano.length > 0 && ` Sin tamaño informado: ${sinTamano.join(", ")}.`}
-        </p>
-        {selectorColor}
-      </div>
-      <BarraEstado
-        bolsa={bolsaTexto}
-        estadoMercado={datos.estadoMercado}
-        actualizadoEn={datos.actualizadoEn}
-        consultadoEn={datos.consultadoEn}
-        fuente={datos.fuente}
-        actualizando={actualizando}
-        ahora={ahora}
-      />
-      <div className="min-w-0">
-        <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
-      </div>
-
-      <Panel titulo="Rankings" className="max-lg:order-4">
-        <Rankings filas={datos.filas} moneda={moneda} esUnDia={periodo === "1D"} />
-      </Panel>
-
-      {mercado === "chile" && (
-        <Panel titulo="Dólar en pesos chilenos" className="max-lg:order-3">
-          <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-surface-2" />}>
-            <PanelDolar
-              dolar={datos.indicadores.find((i) => i.codigo === "usdclp") ?? null}
-              ahora={ahora}
+    // Precios de la tabla y la ficha cada segundo; el resto, cada `refresco` segundos (D56).
+    <PreciosEnVivo mercado={mercado}>
+      <div className="flex flex-col gap-4">
+        <RefrescoAutomatico cadaSegundos={refresco} pronto={actualizando} />
+        <FichaAccion
+          mercado={mercado}
+          moneda={moneda}
+          periodo={NOMBRE_PERIODO[periodo]}
+          filas={datos.filas.map(paraFicha)}
+        />
+        <Relieve
+          seccion={mercado}
+          datos={datos.plato}
+          hoy={fechaEnZona(ahora / 1000, SITE.zonaHoraria)}
+          abierta={datos.estadoMercado === "REGULAR"}
+          actualizado={datos.consultadoEn && formatearMomento(datos.consultadoEn, ahora)}
+          respaldo={
+            <MapaCalor
+              mercado={mercado}
+              moneda={moneda}
+              filas={datos.filas}
+              periodo={periodo}
+              modo={modo}
             />
+          }
+        />
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-text-muted">
+          <p className="max-w-2xl">
+            Mientras más grande el bloque, más vale la empresa. El color y la altura dicen cuánto
+            cambió su precio: verde sube, rojo baja.
+            {datos.plato.aproximadas[PERIODOS.indexOf(periodo)] &&
+              " Algunos cambios son aproximados (≈ en la tabla)."}
+            {sinTamano.length > 0 && ` Sin tamaño informado: ${sinTamano.join(", ")}.`}
+          </p>
+          {selectorColor}
+        </div>
+        <BarraEstado
+          bolsa={bolsaTexto}
+          estadoMercado={datos.estadoMercado}
+          actualizadoEn={datos.actualizadoEn}
+          consultadoEn={datos.consultadoEn}
+          fuente={datos.fuente}
+          actualizando={actualizando}
+          ahora={ahora}
+        />
+        <div className="min-w-0">
+          <TiraIndicadores indicadores={datos.indicadores} ahora={ahora} />
+        </div>
+
+        <Panel titulo="Rankings" className="max-lg:order-4">
+          <Rankings filas={datos.filas} moneda={moneda} esUnDia={periodo === "1D"} />
+        </Panel>
+
+        {mercado === "chile" && (
+          <Panel titulo="Dólar en pesos chilenos" className="max-lg:order-3">
+            <Suspense fallback={<div className="h-72 animate-pulse rounded-md bg-surface-2" />}>
+              <PanelDolar
+                dolar={datos.indicadores.find((i) => i.codigo === "usdclp") ?? null}
+                ahora={ahora}
+              />
+            </Suspense>
+          </Panel>
+        )}
+
+        <BloqueCumbre className="max-lg:order-4" />
+
+        <Panel titulo="Noticias" className="max-lg:order-5">
+          <Suspense fallback={<EsqueletoNoticias />}>
+            <SeccionNoticias mercado={mercado} filasHoy={datos.hoy} ahora={ahora} />
           </Suspense>
         </Panel>
-      )}
 
-      <BloqueCumbre className="max-lg:order-4" />
-
-      <Panel titulo="Noticias" className="max-lg:order-5">
-        <Suspense fallback={<EsqueletoNoticias />}>
-          <SeccionNoticias mercado={mercado} filasHoy={datos.hoy} ahora={ahora} />
-        </Suspense>
-      </Panel>
-
-      <Panel
-        className="max-lg:order-6"
-        titulo={
-          sector
-            ? `Screener · ${sector} · ${filasTabla.length} de ${datos.filas.length} acciones`
-            : `Screener · ${datos.filas.length} ${universoTexto}`
-        }
-        acciones={descargar}
-      >
-        <nav aria-label="Filtrar por sector" className="-mx-1 mb-3 overflow-x-auto px-1 pb-1">
-          <div className="flex gap-1.5 sm:flex-wrap">
-            {chip("Todos", null, sector === null)}
-            {sectoresPresentes.map((s) => chip(s, s, sector === s))}
-          </div>
-        </nav>
-        <TablaScreener
-          filas={filasTabla}
-          moneda={moneda}
-          orden={orden}
-          hrefOrden={(valor) => hrefConParam(ruta, params, "orden", valor, "capitalizacion_desc")}
-        />
-      </Panel>
-    </div>
+        <Panel
+          className="max-lg:order-6"
+          titulo={
+            sector
+              ? `Screener · ${sector} · ${filasTabla.length} de ${datos.filas.length} acciones`
+              : `Screener · ${datos.filas.length} ${universoTexto}`
+          }
+          acciones={descargar}
+        >
+          <nav aria-label="Filtrar por sector" className="-mx-1 mb-3 overflow-x-auto px-1 pb-1">
+            <div className="flex gap-1.5 sm:flex-wrap">
+              {chip("Todos", null, sector === null)}
+              {sectoresPresentes.map((s) => chip(s, s, sector === s))}
+            </div>
+          </nav>
+          <TablaScreener
+            filas={filasTabla}
+            moneda={moneda}
+            orden={orden}
+            hrefOrden={(valor) => hrefConParam(ruta, params, "orden", valor, "capitalizacion_desc")}
+          />
+        </Panel>
+      </div>
+    </PreciosEnVivo>
   );
 }

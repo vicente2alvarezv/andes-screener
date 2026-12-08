@@ -44,6 +44,19 @@ test("con fresco=1 la API entrega la misma forma, con o sin bolsa abierta", asyn
   expect(fresco.filas.some((f) => f.precio !== null)).toBe(true);
 });
 
+test("/api/precios entrega solo precio y hora, y la CDN lo guarda 1 segundo", async ({
+  request,
+}) => {
+  const r = await request.get("/api/precios?mercado=internacional");
+  expect(r.status()).toBe(200);
+  expect(r.headers()["cache-control"]).toContain("s-maxage=1");
+  const json = (await r.json()) as { abierta: boolean; precios: Record<string, [number, string]> };
+  expect(typeof json.abierta).toBe("boolean");
+  const [precio, hora] = json.precios["AAPL"]!;
+  expect(precio).toBeGreaterThan(0);
+  expect(Number.isNaN(Date.parse(hora))).toBe(false);
+});
+
 test("la sección de noticias explica cómo elige", async ({ page }) => {
   await page.goto("/chile");
   const noticias = page.getByRole("region", { name: "Noticias" });

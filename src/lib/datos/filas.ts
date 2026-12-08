@@ -150,6 +150,7 @@ export type FilaFicha = Pick<
   | "nombre"
   | "sector"
   | "precio"
+  | "horaPrecio"
   | "variacion"
   | "aproximada"
   | "motivo"
@@ -169,6 +170,7 @@ export function paraFicha(f: FilaVariacion): FilaFicha {
     nombre: f.nombre,
     sector: f.sector,
     precio: f.precio,
+    horaPrecio: f.horaPrecio,
     variacion: f.variacion,
     aproximada: f.aproximada,
     motivo: f.motivo,
