@@ -553,7 +553,9 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   describe lo que hace la herramienta (combinar, ver cuánto se mueve la mezcla y de dónde viene su
   riesgo) y dice que describe el pasado y no es una recomendación; no promete "invertir mejor"
   (CMF). La ficha de cada fondo tiene "Agregar a mi portafolio en Cumbre" con
-  `?agregar=fondo:RUN`, que depende de que Cumbre acepte fondos.
+  `?agregar=fondo:RUN`, que depende de que Cumbre acepte fondos. Como Cumbre hoy ignora en
+  silencio las claves que no conoce, el botón queda apagado (`CUMBRE_ACEPTA_FONDOS = false`)
+  hasta que Cumbre avise que lo publicó; las invitaciones que solo llevan a /portafolio sí van.
 
 ## Convenciones de código
 

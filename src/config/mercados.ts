@@ -90,6 +90,12 @@ export const INVERSIONES = {
 } as const;
 
 /** Abre Cumbre con una acción ya agregada al portafolio. */
+/**
+ * Si Cumbre ya sabe agregar fondos con `?agregar=fondo:RUN`. Hoy ignora en silencio las claves
+ * que no conoce, así que el botón de la ficha de fondo espera a que Cumbre lo publique.
+ */
+export const CUMBRE_ACEPTA_FONDOS = false;
+
 export const enlaceAgregar = (clave: string) =>
   `${INVERSIONES.ruta}?agregar=${encodeURIComponent(clave)}`;
 
