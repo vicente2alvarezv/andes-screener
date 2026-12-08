@@ -37,14 +37,21 @@ export function obtenerSerie(
 /** Capitalización, P/U, dividendos y 52 semanas de varios símbolos en una sola petición. */
 export function obtenerFundamentales(simbolos: readonly string[]): Promise<Fundamentales[]> {
   return recordar(`fundamentales:${simbolos.join(",")}`, () =>
-    // La librería no tiene tiempo máximo: una visita quedó colgada 300 s esperándola (D29).
-    Promise.race([
-      proveedorYahoo.obtenerFundamentales(simbolos),
-      new Promise<never>((_, rechazar) =>
-        setTimeout(() => rechazar(new Error("sin respuesta")), FUENTE_YAHOO.tiempoMaximoMs),
-      ),
-    ]),
+    obtenerFundamentalesSinMemoria(simbolos),
   );
+}
+
+/** Igual, pero siempre pregunta a la fuente: para los precios frescos (D55), que tienen su caché. */
+export function obtenerFundamentalesSinMemoria(
+  simbolos: readonly string[],
+): Promise<Fundamentales[]> {
+  // La librería no tiene tiempo máximo: una visita quedó colgada 300 s esperándola (D29).
+  return Promise.race([
+    proveedorYahoo.obtenerFundamentales(simbolos),
+    new Promise<never>((_, rechazar) =>
+      setTimeout(() => rechazar(new Error("sin respuesta")), FUENTE_YAHOO.tiempoMaximoMs),
+    ),
+  ]);
 }
 
 /** UF del SII (año en curso y anterior). Cambia una vez al día: caché de 6 horas. */

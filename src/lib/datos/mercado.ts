@@ -12,7 +12,14 @@ import type { Moneda } from "@/types/mercado";
 import { calcularFila, type FilaVariacion } from "./filas";
 import { calcularIndicador, type TarjetaIndicador } from "./indicadores";
 import { calcularPlato, type DatosPlato } from "./relieve";
-import { mapearConLimite, obtenerFundamentales, obtenerSerie, obtenerUfCacheada } from "./series";
+import { aplicarPreciosFrescos, SEGUNDOS_FRESCO, type PrecioFresco } from "./frescos";
+import {
+  mapearConLimite,
+  obtenerFundamentales,
+  obtenerFundamentalesSinMemoria,
+  obtenerSerie,
+  obtenerUfCacheada,
+} from "./series";
 
 /** 2 años alcanzan para 1A (252 sesiones) más las 60 previas que usa la sorpresa. */
 const RANGO = "2y" as const;
@@ -134,6 +141,52 @@ export async function obtenerMercado(
   // La hora de la visita no se guarda: con Cache Components hay que avisarlo antes de leerla.
   await io();
   return { ...datos, generadoEn: Date.now() };
+}
+
+/**
+ * Últimos precios de todo el universo en una sola petición, con su propia caché corta (D55). Si
+ * Yahoo falla (un 429, por ejemplo), el error no se guarda y queda el último resultado bueno.
+ */
+async function preciosFrescosCacheados(mercado: MercadoId): Promise<PrecioFresco[]> {
+  "use cache: remote";
+  cacheLife({ stale: 30, revalidate: SEGUNDOS_FRESCO[mercado], expire: 3600 });
+  const simbolos = DEFINICIONES[mercado].universo.map((e) => e.simboloYahoo);
+  const lista = await obtenerFundamentalesSinMemoria(simbolos);
+  const precios = lista
+    .filter((f) => f.precio !== null)
+    .map(({ simbolo, precio, horaPrecio, estadoMercado }) => ({
+      simbolo,
+      precio,
+      horaPrecio,
+      estadoMercado,
+    }));
+  if (precios.length < simbolos.length / 2) throw new Error("La fuente no entregó precios frescos");
+  return precios;
+}
+
+/**
+ * Lo mismo que `obtenerMercado`, con los últimos precios encima mientras la bolsa está abierta
+ * (`/api/cotizaciones?fresco=1`, para el panel en vivo de Cumbre). Con la bolsa cerrada, o si la
+ * fuente no responde, entrega el resultado normal: nunca un error por esto.
+ */
+export async function obtenerMercadoFresco(
+  mercado: MercadoId,
+  periodo: Periodo,
+  moneda: Moneda,
+): Promise<RespuestaMercado> {
+  const datos = await obtenerMercado(mercado, periodo, moneda);
+  if (datos.estadoMercado !== "REGULAR") return datos;
+  try {
+    const frescos = await preciosFrescosCacheados(mercado);
+    const estado = frescos.find((f) => f.estadoMercado != null)?.estadoMercado ?? null;
+    return {
+      ...aplicarPreciosFrescos(datos, frescos, DEFINICIONES[mercado].moneda),
+      estadoMercado: estado ?? datos.estadoMercado,
+    };
+  } catch (error) {
+    console.error("[mercado] precios frescos:", error instanceof Error ? error.message : error);
+    return datos;
+  }
 }
 
 async function calcularMercado(

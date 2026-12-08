@@ -32,6 +32,18 @@ test("la descarga CSV entrega un archivo para Excel", async ({ request }) => {
   expect(texto.split("\r\n")[0]).toContain("Ticker;Nombre;Sector");
 });
 
+test("con fresco=1 la API entrega la misma forma, con o sin bolsa abierta", async ({ request }) => {
+  const pedir = async (extra: string) => {
+    const r = await request.get(`/api/cotizaciones?mercado=internacional&periodo=1D${extra}`);
+    expect(r.status()).toBe(200);
+    return (await r.json()) as { filas: { ticker: string; precio: number | null }[] };
+  };
+  const [normal, fresco] = [await pedir(""), await pedir("&fresco=1")];
+  expect(Object.keys(fresco).sort()).toEqual(Object.keys(normal).sort());
+  expect(fresco.filas.map((f) => f.ticker)).toEqual(normal.filas.map((f) => f.ticker));
+  expect(fresco.filas.some((f) => f.precio !== null)).toBe(true);
+});
+
 test("la sección de noticias explica cómo elige", async ({ page }) => {
   await page.goto("/chile");
   const noticias = page.getByRole("region", { name: "Noticias" });

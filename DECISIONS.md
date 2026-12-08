@@ -598,6 +598,22 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   la fecha que se muestra es la de ese día, no la que anunció la AAFM. Si ninguno está completo,
   sigue el aviso honesto: no se rellena nada.
 
+### D55 · `/api/cotizaciones?fresco=1`: precios más frescos para el panel en vivo de Cumbre (2026-12-08)
+
+- La persona notó que los precios de Cumbre "no cambian cada segundo": Cumbre pregunta cada segundo,
+  pero Andes renueva el resultado cada 120 s (Chile) o 180 s (EE.UU.).
+- Rehacer todo el mercado más seguido serían ~100 pedidos a Yahoo cada vez. En cambio, `fresco=1`
+  toma el resultado normal y le pone encima los últimos precios de una sola petición (la cotización
+  de todas las acciones juntas), con su propia caché: 15 s en EE.UU. y 30 s en Chile (Yahoo entrega
+  Chile con 15 a 20 min de retraso y no cambia más de una vez por minuto). Son 4 y 2 pedidos por
+  minuto como máximo, y solo mientras alguien mira.
+- La variación se recalcula sobre la misma base del periodo; un precio solo reemplaza al guardado si
+  es posterior. El mapa en relieve y los indicadores siguen con su ritmo normal. Solo en la moneda
+  nativa.
+- Con la bolsa cerrada no se pregunta nada: entrega el resultado normal. Si Yahoo falla (un 429, por
+  ejemplo), el error no se guarda: queda el último resultado bueno o, si no hay, el normal. Nunca
+  responde con error por esto. Las páginas de Andes no lo usan.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,
