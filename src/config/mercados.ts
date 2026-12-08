@@ -91,10 +91,10 @@ export const INVERSIONES = {
 
 /** Abre Cumbre con una acción ya agregada al portafolio. */
 /**
- * Si Cumbre ya sabe agregar fondos con `?agregar=fondo:RUN`. Hoy ignora en silencio las claves
- * que no conoce, así que el botón de la ficha de fondo espera a que Cumbre lo publique.
+ * Si Cumbre ya sabe agregar fondos con `?agregar=fondo:RUN` (solo dígitos, sin serie). Cumbre lo
+ * publicó en a1a396e (2026-12-08); un RUN que no conoce lo ignora y limpia la URL.
  */
-export const CUMBRE_ACEPTA_FONDOS = false;
+export const CUMBRE_ACEPTA_FONDOS = true;
 
 export const enlaceAgregar = (clave: string) =>
   `${INVERSIONES.ruta}?agregar=${encodeURIComponent(clave)}`;

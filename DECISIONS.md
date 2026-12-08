@@ -556,6 +556,8 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   `?agregar=fondo:RUN`, que depende de que Cumbre acepte fondos. Como Cumbre hoy ignora en
   silencio las claves que no conoce, el botón queda apagado (`CUMBRE_ACEPTA_FONDOS = false`)
   hasta que Cumbre avise que lo publicó; las invitaciones que solo llevan a /portafolio sí van.
+  Cumbre lo publicó el 2026-12-08 (a1a396e) y el botón se prendió. Cumbre enlaza de vuelta a
+  `/fondos/RUN` desde cada fondo: esa ruta es parte del contrato y no debe cambiar.
 
 ### D52 · /afp parte por "¿En qué AFP estás?" (2026-12-07, la persona eligió la C)
 
