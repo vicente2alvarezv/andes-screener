@@ -533,6 +533,28 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   crece el largo de `retornos`.
 - Medido el 2026-12-07: 425 fondos, 400 con las 53 semanas, 1,2 MB, 89 s en frío y 60 ms en caché.
 
+### D51 · Qué es cada inversión de un fondo, buscador visible e invitación a Mis inversiones (2026-12-07, pedido de la persona)
+
+- Cada una de las 10 inversiones más grandes trae una línea en palabras simples y, al tocarla, un
+  panel con qué es, sus datos de la cartera CMF y su rentabilidad si hay fuente gratuita:
+  - Cuotas de otro fondo mutuo chileno (CFM, por el RUN del emisor): rentabilidad de la AAFM (D48)
+    y enlace a su ficha.
+  - ETF y acciones extranjeras con código de bolsa estilo Bloomberg ("EWT US", "CEMA LN"):
+    se traduce a Yahoo (`simboloBolsa`) y se muestra 3 meses y 1 año con cierre ajustado.
+    Bolsas que no conocemos (LX, ISIN) no se adivinan.
+  - Bonos, depósitos y pagarés: qué son, emisor, vencimiento, moneda y clasificación. **Sin
+    rentabilidad propia:** no hay precio diario público y gratuito, y se dice así.
+  - Acciones chilenas que Andes cotiza: abren la ficha de acción que ya existe.
+  - Qué sigue un ETF sale solo de su nombre ("Msci Taiwan" → acciones de Taiwán); si el nombre no
+    lo dice, no se describe el objetivo.
+- El buscador de fondos va en un recuadro destacado ("Busca tu fondo") y hay un botón "Buscar mi
+  fondo" junto al título: un amigo de la persona no lo había visto.
+- Fondos, Chile, EE.UU. y Futuros muestran una invitación a Mis inversiones (Cumbre). El texto
+  describe lo que hace la herramienta (combinar, ver cuánto se mueve la mezcla y de dónde viene su
+  riesgo) y dice que describe el pasado y no es una recomendación; no promete "invertir mejor"
+  (CMF). La ficha de cada fondo tiene "Agregar a mi portafolio en Cumbre" con
+  `?agregar=fondo:RUN`, que depende de que Cumbre acepte fondos.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

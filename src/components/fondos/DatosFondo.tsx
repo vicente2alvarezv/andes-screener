@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Plus } from "lucide-react";
+import { enlaceAgregar } from "@/config/mercados";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,6 +31,7 @@ import { AvisoCartera } from "./AvisoCartera";
 import { cotizacionesDe, variacionesDe } from "./datos-comunes";
 import { MapaPesos } from "./MapaPesos";
 import { MapaPeriodos, type PropsMapaPeriodos } from "./MapaPeriodos";
+import { DatosInversiones } from "./DatosInversiones";
 import { DatosRentabilidad } from "./DatosRentabilidad";
 import { DeudaDelFondo, MezclaPorTipo, PorPais, PrincipalesInversiones } from "./MezclaFondo";
 
@@ -209,6 +211,14 @@ export async function DatosFondo({ run }: { run: string }) {
             {nombreFondoVisible(fondo.nombreLargo ?? fondo.nombre)}
           </h1>
         </div>
+        <a
+          href={enlaceAgregar(`fondo:${fondo.run}`)}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <Plus aria-hidden="true" className="size-4" strokeWidth={2.5} />
+          Agregar a mi portafolio en Cumbre
+          <ArrowUpRight aria-hidden="true" className="size-3.5" />
+        </a>
       </header>
 
       <AvisoCartera periodo={fondo.periodo} url={fondo.fuente.url} />
@@ -256,7 +266,10 @@ export async function DatosFondo({ run }: { run: string }) {
       )}
 
       <Panel titulo="Sus 10 inversiones más grandes">
-        <PrincipalesInversiones inversiones={fondo.inversiones} />
+        {/* Mientras llegan las rentabilidades, la lista simple. */}
+        <Suspense fallback={<PrincipalesInversiones inversiones={fondo.inversiones} />}>
+          <DatosInversiones inversiones={fondo.inversiones} />
+        </Suspense>
       </Panel>
 
       {acciones.length > 0 && referencia && (

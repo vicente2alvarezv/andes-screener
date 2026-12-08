@@ -82,6 +82,11 @@ export interface FilaCartera {
   archivo: ArchivoCartera;
   /** Datos de deuda que solo trae el archivo nacional; `null` en acciones, cuotas y extranjeras. */
   deuda?: DatosDeuda | null;
+  /**
+   * Identificador del emisor en el archivo nacional: el RUT, o el RUN del fondo si es una cuota de
+   * otro fondo chileno ("CFMBICBMEK" trae 8475).
+   */
+  idEmisor?: string;
 }
 
 /** Lo que la CMF informa de un bono o depósito nacional. */
@@ -175,7 +180,12 @@ export function leerCartera(texto: string, archivo: ArchivoCartera): FilaCartera
         : null;
     if (validada?.success) {
       const deuda = archivo === "NACI" ? deudaNacional(c) : null;
-      filas.push(deuda ? { ...validada.data, deuda } : validada.data);
+      const idEmisor = archivo === "NACI" ? c[3]?.trim() : undefined;
+      filas.push({
+        ...validada.data,
+        ...(deuda ? { deuda } : {}),
+        ...(idEmisor ? { idEmisor } : {}),
+      });
     } else malas++;
   }
   if (malas > datos.length * MAX_FILAS_MALAS) {

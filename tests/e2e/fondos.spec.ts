@@ -118,6 +118,69 @@ test("un fondo de bonos muestra cuánto rentó y cómo es su deuda", async ({ pa
   await expect(page.getByRole("region", { name: /acciones chilenas/ })).toHaveCount(0);
 });
 
+test("el botón Buscar mi fondo lleva al buscador y Fondos invita a Mis inversiones", async ({
+  page,
+}) => {
+  await page.goto("/fondos");
+  const buscador = page.getByRole("searchbox", { name: "Buscar fondo mutuo" });
+  // Con el servidor recién encendido, la galería (y su buscador) llega después del título.
+  await expect(buscador).toBeAttached({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Buscar mi fondo" }).click();
+  await expect(buscador).toBeFocused();
+  const aviso = page.getByRole("complementary", { name: "Mis inversiones" });
+  await expect(aviso.getByRole("link", { name: /Ir a Mis inversiones/ })).toHaveAttribute(
+    "href",
+    /\/portafolio$/,
+  );
+});
+
+test("al tocar un bono se explica qué es, sin inventar su rentabilidad", async ({ page }) => {
+  await page.goto("/fondos/8118");
+  await expect(
+    page.getByRole("link", { name: "Agregar a mi portafolio en Cumbre" }),
+  ).toHaveAttribute("href", /agregar=fondo%3A8118/);
+  const lista = page.getByRole("region", { name: "Sus 10 inversiones más grandes" });
+  await lista
+    .getByRole("button", { name: /Bono de la Tesorería en UF/ })
+    .first()
+    .click();
+  const dialogo = page.getByRole("dialog", { name: "Bono de la Tesorería en UF" });
+  await expect(dialogo.getByText(/reajusta con la inflación/)).toBeVisible();
+  await expect(dialogo.getByText(/no mostramos su rentabilidad/)).toBeVisible();
+  await dialogo.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialogo).toBeHidden();
+});
+
+test("en celular, un ETF del fondo se explica con su rentabilidad y nada se sale de la pantalla", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/fondos/8054");
+  const lista = page.getByRole("region", { name: "Sus 10 inversiones más grandes" });
+  await lista.getByRole("button", { name: /Ishares Msci Taiwan Etf/ }).click();
+  const dialogo = page.getByRole("dialog", { name: "Ishares Msci Taiwan Etf" });
+  await expect(
+    dialogo.getByText("ETF que sigue acciones de Taiwán", { exact: false }),
+  ).toBeVisible();
+  await expect(dialogo.getByText(/Fuente: Yahoo Finance \(EWT\)/)).toBeVisible();
+  const anchos = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(anchos[0]).toBeLessThanOrEqual(anchos[1]!);
+});
+
+test("Chile, EE.UU. y Futuros invitan a Mis inversiones", async ({ page }) => {
+  for (const ruta of ["/chile", "/internacional", "/futuros"]) {
+    await page.goto(ruta);
+    await expect(
+      page
+        .getByRole("complementary", { name: "Mis inversiones" })
+        .getByRole("link", { name: /Ir a Mis inversiones/ }),
+    ).toBeVisible();
+  }
+});
+
 test("un RUN que no existe muestra la página de no encontrado", async ({ page }) => {
   await page.goto("/fondos/1");
   await expect(page.getByText("Página no encontrada")).toBeVisible();

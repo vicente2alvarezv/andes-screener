@@ -187,38 +187,56 @@ export function GaleriaFondos({ tarjetas }: { tarjetas: readonly TarjetaFondo[] 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-text-subtle"
-        />
-        <input
-          id="buscar-fondo"
-          type="search"
-          value={consulta}
-          onChange={(e) => {
-            setConsulta(e.target.value);
-            recordar(e.target.value, filtro);
-          }}
-          placeholder="Busca un fondo o administradora"
-          aria-label="Buscar fondo mutuo"
-          autoComplete="off"
-          className="h-12 w-full rounded-lg border border-border-strong bg-surface pr-11 pl-10 text-[16px] text-text placeholder:text-text-subtle focus-visible:outline-2 [&::-webkit-search-cancel-button]:appearance-none"
-        />
-        {consulta && (
-          <button
-            type="button"
-            onClick={() => {
-              setConsulta("");
-              recordar("", filtro);
+      <section
+        aria-labelledby="titulo-buscador"
+        className="flex scroll-mt-24 flex-col gap-3 rounded-xl border border-primary/40 p-4 md:p-5"
+        style={{
+          background:
+            "linear-gradient(160deg, color-mix(in oklab, var(--primary) 12%, var(--surface)), var(--surface))",
+        }}
+      >
+        <div className="flex flex-col gap-0.5">
+          <h2 id="titulo-buscador" className="text-xl font-semibold text-text">
+            Busca tu fondo
+          </h2>
+          <p className="text-sm text-text-muted">
+            Escribe el nombre del fondo o de su administradora: están los{" "}
+            {conteos.get("todos") ?? 0} fondos vigentes.
+          </p>
+        </div>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-primary"
+          />
+          <input
+            id="buscar-fondo"
+            type="search"
+            value={consulta}
+            onChange={(e) => {
+              setConsulta(e.target.value);
+              recordar(e.target.value, filtro);
             }}
-            aria-label="Borrar búsqueda"
-            className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:bg-surface-2"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        )}
-      </div>
+            placeholder="Ej.: Security Gold, BCI, Banchile…"
+            aria-label="Buscar fondo mutuo"
+            autoComplete="off"
+            className="h-14 w-full rounded-lg border-2 border-primary/60 bg-bg pr-12 pl-12 text-[17px] text-text placeholder:text-text-subtle focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/30 focus-visible:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {consulta && (
+            <button
+              type="button"
+              onClick={() => {
+                setConsulta("");
+                recordar("", filtro);
+              }}
+              aria-label="Borrar búsqueda"
+              className="absolute top-1/2 right-2 grid size-10 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:bg-surface-2"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
+        </div>
+      </section>
 
       {texto ? (
         <p role="status" className="text-sm text-text-muted">

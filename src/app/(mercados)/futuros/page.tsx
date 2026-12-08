@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AvisoCumbre } from "@/components/inversiones/AvisoCumbre";
 import { DatosFuturos } from "@/components/mercado/DatosFuturos";
 import { EsqueletoMercado } from "@/components/mercado/EsqueletoMercado";
 
@@ -16,6 +17,7 @@ export default function PaginaFuturos() {
       <Suspense fallback={<EsqueletoMercado />}>
         <DatosFuturos />
       </Suspense>
+      <AvisoCumbre variante="mercado" className="mt-6" />
     </div>
   );
 }

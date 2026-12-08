@@ -225,7 +225,7 @@ export function PrincipalesInversiones({
   maximo?: number;
 }) {
   return (
-    <ol className="grid lg:grid-flow-col lg:grid-rows-5 lg:gap-x-10">
+    <ol className="grid grid-cols-1 lg:auto-cols-[minmax(0,1fr)] lg:grid-flow-col lg:grid-rows-5 lg:gap-x-10">
       {inversiones.slice(0, maximo).map((i) => {
         const { titulo, detalle } = describirInversion(i);
         const lineas = i.deuda

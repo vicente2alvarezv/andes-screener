@@ -42,6 +42,8 @@ export interface InversionFondo {
   clave: ClaveInversion | null;
   /** Emisor, vencimiento, moneda y clasificación, si es deuda nacional. */
   deuda?: DatosDeuda;
+  /** RUT del emisor o RUN del fondo, si es del archivo nacional. */
+  idEmisor?: string;
 }
 
 /** Empresas que Andes cotiza, para reconocerlas dentro de una cartera. */
@@ -174,6 +176,7 @@ export function inversionesDeFondo(
       porcentaje: fila.porcentaje,
       clave,
       ...(fila.deuda ? { deuda: fila.deuda } : {}),
+      ...(fila.idEmisor ? { idEmisor: fila.idEmisor } : {}),
     });
   }
   return [...porInstrumento.values()]

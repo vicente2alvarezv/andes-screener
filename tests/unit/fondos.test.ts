@@ -69,6 +69,8 @@ describe("cartera de fondos mutuos (CMF)", () => {
       pais: "CL",
       porcentaje: 13.112,
       clave: "chile:CHILE",
+      // RUT del Banco de Chile, como lo informa la CMF.
+      idEmisor: "97004000",
     });
     // Una acción que Andes no reconoce queda sin clave en vez de adivinarla.
     expect(etf.find((i) => i.nemotecnico === "SALFACORP")?.clave).toBeNull();

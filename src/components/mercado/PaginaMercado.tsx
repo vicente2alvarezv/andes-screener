@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AvisoCumbre } from "@/components/inversiones/AvisoCumbre";
 import { SelectorPeriodo } from "@/components/mercado/SelectorPeriodo";
 import { MERCADOS, type MercadoId } from "@/config/mercados";
 
@@ -13,6 +14,7 @@ export function PaginaMercado({ mercado, children }: { mercado: MercadoId; child
         <SelectorPeriodo />
       </div>
       {children}
+      <AvisoCumbre variante="mercado" className="mt-6" />
     </div>
   );
 }
