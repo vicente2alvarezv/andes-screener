@@ -19,7 +19,13 @@
 
 1. **Aplica los cambios sin preguntar.** Cuando la persona pide o comenta algo, hazlo
    directamente, sin mostrar antes alternativas para elegir, salvo que de verdad no se pueda
-   decidir sin ella. Publicar (push a `main`) sigue necesitando su sí, salvo que ella diga otra cosa.
+   decidir sin ella.
+   **Publicar (push a `main`) se hace sin preguntar** (la persona lo pidió el 2026-12-08: "no me vas
+   a preguntar nunca más si necesitas publicar algo… No quiero que me preguntes", y lo confirmó en la
+   sesión de Andes). Cuando el trabajo esté listo y las pruebas pasen: trae lo último de `main`,
+   publica, revisa el sitio publicado y cuéntalo en el punteo. No dejes cambios sin publicar
+   esperando su sí. Nunca publiques trabajo ajeno sin commit (por ejemplo, lo que otra sesión
+   tenga a medias en `C:\Users\vicho\dev\andes-screener`).
 2. **Al terminar, un punteo de todo lo que cambiaste:** qué cambió y dónde se ve, en español de
    Chile con tuteo y sin jerga, incluyendo lo que no quedó hecho o no se probó.
 3. **Antes de trabajar, revisa lo que cambiaron otras sesiones:** `git fetch` y `git log` en este
