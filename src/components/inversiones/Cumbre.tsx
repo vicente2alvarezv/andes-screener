@@ -3,7 +3,8 @@ import { CUMBRE_URL, INVERSIONES, enlaceAgregar } from "@/config/mercados";
 import { cn } from "@/lib/utils";
 
 /*
- * Todo lo que en Andes invita a Cumbre sale de aquí, con el ámbar de Cumbre (D53). Los textos
+ * Todo lo que en Andes invita a Cumbre sale de aquí, con el negro y el azul hielo de Cumbre (D53,
+ * clase `tema-cumbre` en globals.css). Los textos
  * describen lo que hace la herramienta; nunca dicen qué comprar ni prometen ganancias (CMF).
  */
 
@@ -25,7 +26,7 @@ export function MarcaCumbre({ className }: { className?: string }) {
 }
 
 const botonCumbre =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cumbre px-4 text-sm font-semibold text-cumbre-foreground transition-[filter] duration-150 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cumbre";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-cumbre px-4 text-sm font-semibold text-cumbre-foreground transition-[filter] duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cumbre";
 
 const PUNTOS = [
   "Junta acciones de Chile y EE.UU. con fondos mutuos en un solo portafolio.",
@@ -111,12 +112,12 @@ export function BloqueCumbre({
     <aside
       aria-label="Cumbre"
       className={cn(
-        "relative overflow-hidden rounded-xl border border-cumbre/30 p-5 md:p-6",
+        "tema-cumbre relative overflow-hidden rounded-xl border border-border-strong p-5 md:p-6",
         className,
       )}
       style={{
         background:
-          "radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--cumbre) 13%, var(--surface)), var(--surface) 62%)",
+          "radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--cumbre) 16%, var(--bg)), var(--bg) 60%)",
       }}
     >
       <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:gap-10">
@@ -134,7 +135,7 @@ export function BloqueCumbre({
               <li key={punto} className="flex items-start gap-2.5 text-sm text-text-muted">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-cumbre-soft text-cumbre-texto"
+                  className="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-cumbre-soft text-cumbre"
                 >
                   <Check className="size-3" strokeWidth={3} />
                 </span>
@@ -149,7 +150,7 @@ export function BloqueCumbre({
             </a>
             <a
               href={CUMBRE_URL}
-              className="inline-flex min-h-11 items-center text-sm font-medium text-cumbre-texto underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-cumbre underline-offset-4 hover:underline"
             >
               Cómo funciona
             </a>
@@ -159,7 +160,7 @@ export function BloqueCumbre({
           </p>
         </div>
         {/* Con tope de ancho: en pantallas grandes el dibujo y sus rótulos no se agrandan. */}
-        <div className="w-full max-w-sm rounded-lg border border-border bg-bg/40 p-4 md:justify-self-end">
+        <div className="w-full max-w-sm rounded-lg border border-border bg-surface/70 p-4 md:justify-self-end">
           <CurvaRiesgo />
         </div>
       </div>
@@ -184,7 +185,7 @@ export function TarjetaCumbre({
     <aside
       aria-label="Llévalo a Cumbre"
       className={cn(
-        "flex flex-col gap-3 rounded-lg border border-cumbre/30 bg-cumbre-soft/50 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5",
+        "tema-cumbre flex flex-col gap-3 rounded-lg border border-border-strong bg-bg p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5",
         className,
       )}
     >

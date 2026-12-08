@@ -69,7 +69,7 @@ export function IconoMercado({
 }) {
   if (mercado === "chile") return <BanderaChile className={className} />;
   if (mercado === "internacional") return <BanderaUsa className={className} />;
-  // Cumbre va con su propia marca en ámbar: así se distingue en el menú como sitio hermano (D53).
+  // Cumbre va con su propia marca en azul hielo: así se distingue en el menú como sitio hermano (D53).
   if (mercado === INVERSIONES.id)
     return <MarcaCumbre className={cn("size-4 max-md:size-3.5", className)} />;
   const Icono = mercado === FONDOS.id ? ChartPie : mercado === AFP.id ? PiggyBank : Clock;

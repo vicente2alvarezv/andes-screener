@@ -574,9 +574,11 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
 
 - Pedido de la persona: "en el screener publicita mucho más el negocio de Cumbre" y mejorar un poco
   la estética. Se aplicó directo (regla de trabajo del 2026-12-07).
-- Una sola pieza, `components/inversiones/Cumbre.tsx`, con el ámbar de Cumbre (`--cumbre`,
-  oklch 0.84 0.13 72; en tema claro el texto se oscurece para leerse). Lo azul sigue siendo de
-  Andes; el ámbar solo marca lo que lleva a Cumbre.
+- Una sola pieza, `components/inversiones/Cumbre.tsx`, con los colores de Cumbre. Partió en ámbar;
+  el mismo día Cumbre cambió de identidad (su 8a0f88b, P14: negro #05060a y azul hielo #7ea2ff) y
+  Andes la siguió. La clase `tema-cumbre` cambia el fondo y los grises a los de Cumbre en los dos
+  temas de Andes, así su azul hielo no se confunde con el azul de Andes. La letra sigue siendo la
+  de Andes (Inter): no se carga Geist solo para estos bloques.
 - El menú dice "Cumbre" (antes "Mis inversiones"/"Invertir") con su marca; el id sigue siendo
   `inversiones` para no romper el atajo M ni `/mis-inversiones`.
 - Bloque grande entre Rankings y Noticias en Chile y EE.UU., y en Futuros, Fondos y AFP: qué hace

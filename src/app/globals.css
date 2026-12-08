@@ -50,11 +50,10 @@
   --fondo-sobre: oklch(0.55 0.13 250);
   --fondo-bajo: oklch(0.58 0.11 75);
 
-  /* Cumbre, el sitio hermano: su ámbar solo aparece en lo que lleva a Cumbre (D53). */
-  --cumbre: oklch(0.84 0.13 72);
-  --cumbre-foreground: oklch(0.22 0.04 60);
-  --cumbre-texto: oklch(0.84 0.13 72);
-  --cumbre-soft: oklch(0.84 0.13 72 / 0.12);
+  /* Cumbre, el sitio hermano: su azul hielo solo aparece en lo que lleva a Cumbre (D53). */
+  --cumbre: #7ea2ff;
+  --cumbre-foreground: #05060a;
+  --cumbre-soft: rgb(126 162 255 / 0.14);
 
   --radius: 0.5rem;
   --header-height: 3.75rem;
@@ -112,10 +111,23 @@
   --mezcla-otros: oklch(0.86 0.008 255);
   --fondo-sobre: oklch(0.72 0.1 250);
   --fondo-bajo: oklch(0.8 0.1 80);
+}
 
-  /* En claro el ámbar no se lee como texto sobre blanco: se oscurece (≥4,5:1). */
-  --cumbre-texto: oklch(0.5 0.12 60);
-  --cumbre-soft: oklch(0.84 0.13 72 / 0.2);
+/*
+ * Lo que invita a Cumbre se ve como un pedazo de Cumbre: su negro, sus grises y su azul hielo, en
+ * los dos temas de Andes (D53). Así su azul no se confunde con el de Andes.
+ */
+.tema-cumbre {
+  color-scheme: dark;
+  --bg: #05060a;
+  --surface: #0b0d13;
+  --surface-2: #121622;
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.14);
+  --text: #f3f5f9;
+  --text-muted: #a3abba;
+  --text-subtle: #8a93a5;
+  color: var(--text);
 }
 
 @theme inline {
@@ -136,7 +148,6 @@
   --color-accent-soft: var(--accent-soft);
   --color-cumbre: var(--cumbre);
   --color-cumbre-foreground: var(--cumbre-foreground);
-  --color-cumbre-texto: var(--cumbre-texto);
   --color-cumbre-soft: var(--cumbre-soft);
 
   /* shadcn usa "accent" como fondo de hover, no como color de marca:
