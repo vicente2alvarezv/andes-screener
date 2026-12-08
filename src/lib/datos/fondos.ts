@@ -167,6 +167,32 @@ export async function obtenerGaleriaFondos(): Promise<GaleriaFondos> {
   };
 }
 
+/**
+ * De cada fondo, solo sus inversiones en acciones que Andes cotiza (`chile:SQM-B`,
+ * `internacional:AAPL`) con su % del activo. Es lo que Cumbre necesita para mirar a través del
+ * fondo (D50).
+ */
+export async function obtenerCarterasConClave(): Promise<
+  Record<string, { clave: string; porcentaje: number }[]>
+> {
+  "use cache: remote";
+  vidaFondos();
+  const { filas } = await ultimaCartera();
+  const porFondo = new Map<string, FilaCartera[]>();
+  for (const f of filas) {
+    const delFondo = porFondo.get(f.run);
+    if (delFondo) delFondo.push(f);
+    else porFondo.set(f.run, [f]);
+  }
+  const carteras: Record<string, { clave: string; porcentaje: number }[]> = {};
+  for (const [run, delFondo] of porFondo) {
+    carteras[run] = inversionesDeFondo(delFondo, run, UNIVERSOS).flatMap((i) =>
+      i.clave && i.porcentaje > 0 ? [{ clave: i.clave, porcentaje: i.porcentaje }] : [],
+    );
+  }
+  return carteras;
+}
+
 /** `null` si no hay un fondo con ese RUN en la cartera del mes. */
 export async function obtenerDetalleFondo(run: string): Promise<DetalleFondo | null> {
   "use cache: remote";

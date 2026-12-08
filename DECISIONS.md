@@ -505,6 +505,34 @@ patrimonioComun, rentabilidad, cartera }] }] }`. `?afp=habitat` devuelve `afp` c
   ponderado de las acciones chilenas ya se muestra, rotulado como tal; la rentabilidad real viene
   del valor cuota.
 
+### D50 · `/api/fondos/series` para combinar fondos en Cumbre (2026-12-07, contrato público)
+
+- Pedido: que en Cumbre se puedan combinar fondos mutuos como las acciones. Cumbre no puede pedir
+  fondo por fondo (su regla: el servidor no sabe qué tiene cada persona), así que va todo en una
+  respuesta, como `/api/retornos`.
+- Forma:
+  `{ fuente: {nombre, url}, hasta, viernes: string[54], dias: string[], fondos: [{ run, nombre,
+nombreLargo?, administradora, categoria, serie, moneda, retornos: (number|null)[53],
+valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
+  - `hasta` es el mismo viernes de `/api/retornos`; `retornos[k]` va de `viernes[k]` a
+    `viernes[k+1]` y calza con las últimas 53 semanas de `/api/retornos`. Decimal, 5 decimales,
+    neto de costos; valor cuota sobre el de la semana anterior por cada factor de reparto una vez
+    (D49). `null` si falta el valor de una de las dos semanas (como en `/api/retornos`, el valor
+    vale si es de los 4 días anteriores al viernes).
+  - `dias`: días hábiles de los últimos 372 días; `valores`: valor cuota de la serie en su moneda,
+    6 cifras significativas (con 4 la cuota de un fondo de deuda no se movería de un día a otro),
+    `null` si falta, nunca se rellena.
+  - `categoria`: tipo de fondo de la AAFM. `serie`: la misma del ranking (D48). `cartera`: solo
+    acciones que Andes cotiza (`chile:X`, `internacional:X`), % del activo, de la cartera CMF.
+  - Fondos sin serie común en la AAFM no van. 502 `{error}` si la AAFM falla o salen menos de 300
+    fondos.
+- Opción A de la persona (1 año, no 3): 3 años habrían sido ~5.100 pedidos a una API sin permiso
+  explícito. La historia se pide por trimestres de calendario (una página de 100 filas cada uno) y
+  los cerrados quedan en caché un mes: la primera carga son ~5 pedidos por fondo (~2.100, ~90 s),
+  y después ~1 por fondo al día. Si algún día se quiere B (3 años), cambia `SEMANAS_FONDOS` y solo
+  crece el largo de `retornos`.
+- Medido el 2026-12-07: 425 fondos, 400 con las 53 semanas, 1,2 MB, 89 s en frío y 60 ms en caché.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

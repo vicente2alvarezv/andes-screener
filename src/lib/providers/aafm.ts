@@ -42,6 +42,8 @@ const EsquemaSerie = z.object({
   series_start_date: z.string().nullable().optional(),
   series_end_date: z.string().nullable().optional(),
   serie_type: z.string().nullable().optional(),
+  /** Tipo de fondo según la AAFM ("Accionario nacional", "Deuda < 90 días"…). */
+  tipo_fondo: z.string().nullable().optional(),
   monto_minimo: z.coerce.number().nullable().optional(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   valor_cuota: z.number().positive().finite().nullable().optional(),
@@ -100,6 +102,8 @@ export interface RentabilidadFondo {
   /** Id de esa serie en la AAFM, para pedir su historia. */
   idSerie: string;
   moneda: string;
+  /** Tipo de fondo según la AAFM. */
+  tipo: string | null;
   rentabilidad: Record<PeriodoRentabilidad, number | null>;
 }
 
@@ -148,6 +152,7 @@ export function rentabilidadesDelDia(series: readonly SerieAafm[]): Rentabilidad
       serie: serie.serie,
       idSerie: serie.share_class_id,
       moneda: serie.moneda_fondo,
+      tipo: serie.tipo_fondo?.trim() || null,
       rentabilidad: Object.fromEntries(
         PERIODOS_RENTABILIDAD.map((p) => {
           const valor = serie[CAMPO[p]] as number | null | undefined;
