@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  diaAnterior,
   diasDeSerie,
   elegirSerie,
   leerPagina,
   rentabilidadesDelDia,
+  ultimoDiaCompleto,
   type SerieAafm,
 } from "@/lib/providers/aafm";
 import { curvaDesde, inicioPeriodo } from "@/lib/calculos/rentabilidad-fondo";
@@ -12,6 +14,44 @@ import { curvaDesde, inicioPeriodo } from "@/lib/calculos/rentabilidad-fondo";
 /** Extractos reales del reporte diario de la AAFM bajados el 2026-12-07. */
 const json = (archivo: string): unknown =>
   JSON.parse(readFileSync(`tests/unit/fixtures/${archivo}`, "utf8"));
+
+describe("último día completo de la AAFM", () => {
+  // Caso real del 8 dic 2026: el lunes 7 venía con 7 fondos y el fin de semana, vacío.
+  const porDia: Record<string, number> = {
+    "2026-12-07": 7,
+    "2026-12-06": 0,
+    "2026-12-05": 0,
+    "2026-12-04": 431,
+  };
+  const descargar = async (dia: string) => Array.from({ length: porDia[dia] ?? 0 }, (_, i) => i);
+
+  it("cruza meses y años al ir al día anterior", () => {
+    expect(diaAnterior("2026-12-01")).toBe("2026-11-30");
+    expect(diaAnterior("2027-01-01")).toBe("2026-12-31");
+  });
+
+  it("si el último día vino a medias, usa el viernes completo", async () => {
+    const pedidos: string[] = [];
+    const completo = await ultimoDiaCompleto(
+      "2026-12-07",
+      (dia) => (pedidos.push(dia), descargar(dia)),
+      300,
+    );
+    expect(completo?.fecha).toBe("2026-12-04");
+    expect(completo?.fondos).toHaveLength(431);
+    expect(pedidos).toEqual(["2026-12-07", "2026-12-06", "2026-12-05", "2026-12-04"]);
+  });
+
+  it("si el último día está completo, no pide otros", async () => {
+    const pedidos: string[] = [];
+    await ultimoDiaCompleto("2026-12-04", (dia) => (pedidos.push(dia), descargar(dia)), 300);
+    expect(pedidos).toEqual(["2026-12-04"]);
+  });
+
+  it("devuelve null si ningún día de la ventana está completo, sin inventar datos", async () => {
+    expect(await ultimoDiaCompleto("2026-12-07", descargar, 300, 3)).toBeNull();
+  });
+});
 
 describe("reporte diario de la AAFM", () => {
   it("lee las 8 series de Security Gold del 6 de diciembre", () => {

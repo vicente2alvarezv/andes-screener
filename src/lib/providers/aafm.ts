@@ -269,6 +269,35 @@ export async function descargarDiasDeSerie(
   );
 }
 
+/** El día anterior a una fecha ("2026-12-01" → "2026-11-30"). */
+export function diaAnterior(fecha: string): string {
+  const [año, mes, dia] = fecha.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(año, mes - 1, dia - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Desde `fecha` hacia atrás, el primer día con al menos `minimo` fondos. La AAFM a veces publica el
+ * último día a medias (el 7 dic 2026 traía 7 fondos de ~430) y los fines de semana vienen vacíos:
+ * en vez de fallar, se usa el último día completo. `null` si ninguno de los `dias` lo está.
+ */
+export async function ultimoDiaCompleto<T>(
+  fecha: string,
+  descargar: (fecha: string) => Promise<readonly T[]>,
+  minimo: number,
+  dias = 7,
+): Promise<{ fecha: string; fondos: readonly T[] } | null> {
+  let dia = fecha;
+  for (let i = 0; i < dias; i++) {
+    const fondos = await descargar(dia);
+    if (fondos.length >= minimo) return { fecha: dia, fondos };
+    if (i === 0 || fondos.length > 0) {
+      console.warn(`[aafm] el ${dia} trae solo ${fondos.length} fondos: se prueba el día anterior`);
+    }
+    dia = diaAnterior(dia);
+  }
+  return null;
+}
+
 /** Último día con datos diarios en el comparador ("2026-12-06"). */
 export async function descargarUltimaFecha(): Promise<string | null> {
   const leido = z

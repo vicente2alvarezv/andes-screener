@@ -587,6 +587,15 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
 - Textos dentro del límite de la CMF: describen lo que hace la herramienta ("baja el riesgo propio
   de cada empresa", "mira qué habría pasado"), nunca qué comprar ni que se ganará más.
 
+### D54 · Si la AAFM publica un día a medias, se usa el último completo (2026-12-08)
+
+- El 8 dic 2026 la AAFM decía que su último día era el 7, pero ese día traía 7 fondos de ~430.
+  Andes lo rechazaba (mínimo 300) y la rentabilidad de los fondos, su ranking y las series para
+  Cumbre quedaban en "no respondió" apenas vencía la caché.
+- Ahora `ultimoDiaCompleto` retrocede día a día (hasta 7) y usa el primero con al menos 300 fondos;
+  la fecha que se muestra es la de ese día, no la que anunció la AAFM. Si ninguno está completo,
+  sigue el aviso honesto: no se rellena nada.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

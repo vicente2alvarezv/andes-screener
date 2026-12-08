@@ -7,6 +7,7 @@ import {
   rentabilidadesDelDia,
   type DiaSerie,
   type RentabilidadFondo,
+  ultimoDiaCompleto,
 } from "@/lib/providers/aafm";
 import { ErrorFuente } from "@/lib/providers/tipos";
 
@@ -20,7 +21,7 @@ const vidaDiaria = () => cacheLife({ stale: 3600, revalidate: 24 * 3600, expire:
 
 export interface RentabilidadesFondos {
   fuente: typeof FUENTE;
-  /** Último día con datos en el comparador. */
+  /** Último día completo en el comparador (si el último vino a medias, el anterior). */
   fecha: string;
   fondos: RentabilidadFondo[];
 }
@@ -33,14 +34,20 @@ export async function obtenerRentabilidadesFondos(): Promise<RentabilidadesFondo
   "use cache: remote";
   vidaDiaria();
   const inicio = Date.now();
-  const fecha = await descargarUltimaFecha();
-  if (!fecha) throw new ErrorFuente(FUENTE_AAFM.nombre, "última fecha", "sin fecha");
-  const fondos = rentabilidadesDelDia(await descargarReporteDiario(fecha));
-  if (fondos.length < MINIMO_FONDOS) {
-    throw new ErrorFuente(FUENTE_AAFM.nombre, "reporte", `solo ${fondos.length} fondos`);
+  const ultima = await descargarUltimaFecha();
+  if (!ultima) throw new ErrorFuente(FUENTE_AAFM.nombre, "última fecha", "sin fecha");
+  // Si el último día vino a medias, se usa el último completo (y se dice cuál en `fecha`).
+  const completo = await ultimoDiaCompleto(
+    ultima,
+    async (dia) => rentabilidadesDelDia(await descargarReporteDiario(dia)),
+    MINIMO_FONDOS,
+  );
+  if (!completo) {
+    throw new ErrorFuente(FUENTE_AAFM.nombre, "reporte", `ningún día completo desde el ${ultima}`);
   }
+  const { fecha, fondos } = completo;
   console.info(`[aafm] ${fondos.length} fondos del ${fecha} en ${Date.now() - inicio} ms`);
-  return { fuente: FUENTE, fecha, fondos };
+  return { fuente: FUENTE, fecha, fondos: [...fondos] };
 }
 
 export interface HistoriaFondo {
