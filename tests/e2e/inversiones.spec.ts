@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { CUMBRE_URL } from "../../src/config/mercados";
 
-test("Mis inversiones lleva a Cumbre", async ({ page }) => {
+test("la opción Cumbre del menú lleva a su portafolio", async ({ page }) => {
   await page.goto("/chile");
   const menu = page.getByRole("navigation", { name: "Mercado" });
-  await expect(menu.getByRole("link", { name: /inversiones|invertir/i })).toHaveAttribute(
+  await expect(menu.getByRole("link", { name: "Cumbre" })).toHaveAttribute(
     "href",
     `${CUMBRE_URL}/portafolio`,
   );
@@ -23,7 +23,8 @@ test("la ficha de una tecnológica en Futuros la manda a Cumbre", async ({ page 
   await mapa.getByRole("link", { name: /^Tecnológicas/ }).click();
   await mapa.locator('[data-futuro="NVDA"]').press("Enter");
   const ficha = page.getByRole("dialog");
-  await expect(
-    ficha.getByRole("link", { name: "Agregar a mi portafolio en Cumbre" }),
-  ).toHaveAttribute("href", `${CUMBRE_URL}/portafolio?agregar=internacional%3ANVDA`);
+  await expect(ficha.getByRole("link", { name: "Agregar a Cumbre" })).toHaveAttribute(
+    "href",
+    `${CUMBRE_URL}/portafolio?agregar=internacional%3ANVDA`,
+  );
 });

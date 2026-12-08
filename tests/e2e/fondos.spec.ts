@@ -118,17 +118,15 @@ test("un fondo de bonos muestra cuánto rentó y cómo es su deuda", async ({ pa
   await expect(page.getByRole("region", { name: /acciones chilenas/ })).toHaveCount(0);
 });
 
-test("el botón Buscar mi fondo lleva al buscador y Fondos invita a Mis inversiones", async ({
-  page,
-}) => {
+test("el botón Buscar mi fondo lleva al buscador y Fondos invita a Cumbre", async ({ page }) => {
   await page.goto("/fondos");
   const buscador = page.getByRole("searchbox", { name: "Buscar fondo mutuo" });
   // Con el servidor recién encendido, la galería (y su buscador) llega después del título.
   await expect(buscador).toBeAttached({ timeout: 30_000 });
   await page.getByRole("button", { name: "Buscar mi fondo" }).click();
   await expect(buscador).toBeFocused();
-  const aviso = page.getByRole("complementary", { name: "Mis inversiones" });
-  await expect(aviso.getByRole("link", { name: /Ir a Mis inversiones/ })).toHaveAttribute(
+  const aviso = page.getByRole("complementary", { name: "Cumbre", exact: true });
+  await expect(aviso.getByRole("link", { name: /Abrir Cumbre/ })).toHaveAttribute(
     "href",
     /\/portafolio$/,
   );
@@ -137,9 +135,10 @@ test("el botón Buscar mi fondo lleva al buscador y Fondos invita a Mis inversio
 test("al tocar un bono se explica qué es, sin inventar su rentabilidad", async ({ page }) => {
   await page.goto("/fondos/8118");
   // Cumbre acepta fondos por RUN, solo dígitos (CUMBRE_ACEPTA_FONDOS).
-  await expect(
-    page.getByRole("link", { name: "Agregar a mi portafolio en Cumbre" }),
-  ).toHaveAttribute("href", "https://andes-portafolio.vercel.app/portafolio?agregar=fondo%3A8118");
+  await expect(page.getByRole("link", { name: "Agregar a Cumbre" })).toHaveAttribute(
+    "href",
+    "https://andes-portafolio.vercel.app/portafolio?agregar=fondo%3A8118",
+  );
   const lista = page.getByRole("region", { name: "Sus 10 inversiones más grandes" });
   await lista
     .getByRole("button", { name: /Bono de la Tesorería en UF/ })
@@ -171,13 +170,13 @@ test("en celular, un ETF del fondo se explica con su rentabilidad y nada se sale
   expect(anchos[0]).toBeLessThanOrEqual(anchos[1]!);
 });
 
-test("Chile, EE.UU. y Futuros invitan a Mis inversiones", async ({ page }) => {
-  for (const ruta of ["/chile", "/internacional", "/futuros"]) {
+test("Chile, EE.UU., Futuros y AFP invitan a Cumbre", async ({ page }) => {
+  for (const ruta of ["/chile", "/internacional", "/futuros", "/afp"]) {
     await page.goto(ruta);
     await expect(
       page
-        .getByRole("complementary", { name: "Mis inversiones" })
-        .getByRole("link", { name: /Ir a Mis inversiones/ }),
+        .getByRole("complementary", { name: "Cumbre", exact: true })
+        .getByRole("link", { name: /Abrir Cumbre/ }),
     ).toBeVisible();
   }
 });

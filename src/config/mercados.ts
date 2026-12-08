@@ -80,11 +80,14 @@ export function esMercadoId(valor: unknown): valor is MercadoId {
 /** Cumbre: el sitio hermano donde vive el optimizador de portafolios (D41). */
 export const CUMBRE_URL = "https://andes-portafolio.vercel.app";
 
-/** "Mis inversiones" lleva a Cumbre; `/mis-inversiones` redirige ahí para los enlaces antiguos. */
+/**
+ * La opción del menú se llama "Cumbre" y lleva a su portafolio (D53); `/mis-inversiones` redirige
+ * ahí para los enlaces antiguos. El id sigue siendo "inversiones" para no romper atajos ni URLs.
+ */
 export const INVERSIONES = {
   id: "inversiones",
-  nombre: "Mis inversiones",
-  titulo: "Mis inversiones en Cumbre",
+  nombre: "Cumbre",
+  titulo: "Cumbre: junta tus acciones y fondos en un portafolio y mira cómo bajar el riesgo",
   ruta: `${CUMBRE_URL}/portafolio`,
   atajo: "m",
 } as const;

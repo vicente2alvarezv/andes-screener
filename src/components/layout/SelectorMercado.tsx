@@ -25,13 +25,10 @@ const SECCIONES = [...MERCADO_IDS.map((id) => MERCADOS[id]), FUTUROS, FONDOS, AF
 /** Nombres que no caben completos en celulares y tablets. */
 const NOMBRE_BREVE: Partial<Record<OpcionMenuId, string>> = {
   internacional: "EE.UU.",
-  inversiones: "Inversiones",
 };
 
-/** Con seis opciones, en celular "Inversiones" no cabe en su espacio. */
-const NOMBRE_MINIMO: Partial<Record<OpcionMenuId, string>> = {
-  inversiones: "Invertir",
-};
+/** Nombres todavía más cortos para celulares, donde caben seis opciones en 320 px. */
+const NOMBRE_MINIMO: Partial<Record<OpcionMenuId, string>> = {};
 
 function opcionesMercado(params: ParamsLectura | null): OpcionSegmento[] {
   return SECCIONES.map(({ id, nombre, titulo, atajo }) => ({

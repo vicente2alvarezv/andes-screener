@@ -6,7 +6,7 @@ import { obtenerMercado } from "@/lib/datos/mercado";
 import { obtenerRentabilidadesFondos } from "@/lib/datos/rentabilidad-fondos";
 import { textoMesLargo } from "@/lib/afp-vista";
 import { administradoraCorta, celdasHoy, nombreFondoVisible } from "@/lib/fondos-vista";
-import { AvisoCumbre } from "@/components/inversiones/AvisoCumbre";
+import { BloqueCumbre } from "@/components/inversiones/Cumbre";
 import { RefrescoAutomatico } from "@/components/mercado/RefrescoAutomatico";
 import { AvisoCartera } from "./AvisoCartera";
 import { cotizacionesDe, variacionesDe } from "./datos-comunes";
@@ -110,7 +110,7 @@ export async function DatosGaleria() {
           }))}
         />
       </Suspense>
-      <AvisoCumbre variante="fondos" />
+      <BloqueCumbre variante="fondos" />
       <AvisoCartera periodo={galeria.periodo} url={galeria.fuente.url} atrasados={atrasados} />
       {/* El buscador lee la URL: necesita su propio límite de Suspense. */}
       <Suspense fallback={null}>

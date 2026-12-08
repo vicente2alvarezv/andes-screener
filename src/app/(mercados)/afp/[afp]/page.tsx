@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DatosAfpDetalle } from "@/components/afp/DatosAfpDetalle";
+import { TarjetaCumbre } from "@/components/inversiones/Cumbre";
 import { EsqueletoMercado } from "@/components/mercado/EsqueletoMercado";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function PaginaUnaAfp({ params }: { params: Promise<{ afp: string
       <Suspense fallback={<EsqueletoMercado />}>
         <Contenido params={params} />
       </Suspense>
+      <TarjetaCumbre className="mt-6" />
     </div>
   );
 }

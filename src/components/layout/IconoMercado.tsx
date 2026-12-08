@@ -1,4 +1,5 @@
-import { ChartPie, Clock, PiggyBank, Wallet } from "lucide-react";
+import { ChartPie, Clock, PiggyBank } from "lucide-react";
+import { MarcaCumbre } from "@/components/inversiones/Cumbre";
 import { AFP, FONDOS, INVERSIONES, type OpcionMenuId } from "@/config/mercados";
 import { cn } from "@/lib/utils";
 
@@ -68,14 +69,10 @@ export function IconoMercado({
 }) {
   if (mercado === "chile") return <BanderaChile className={className} />;
   if (mercado === "internacional") return <BanderaUsa className={className} />;
-  const Icono =
-    mercado === INVERSIONES.id
-      ? Wallet
-      : mercado === FONDOS.id
-        ? ChartPie
-        : mercado === AFP.id
-          ? PiggyBank
-          : Clock;
+  // Cumbre va con su propia marca en ámbar: así se distingue en el menú como sitio hermano (D53).
+  if (mercado === INVERSIONES.id)
+    return <MarcaCumbre className={cn("size-4 max-md:size-3.5", className)} />;
+  const Icono = mercado === FONDOS.id ? ChartPie : mercado === AFP.id ? PiggyBank : Clock;
   return (
     <Icono aria-hidden="true" className={cn("size-3.5 shrink-0", className)} strokeWidth={2} />
   );

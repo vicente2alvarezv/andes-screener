@@ -21,6 +21,7 @@ import { FichaAccion } from "./FichaAccion";
 import { MapaCalor } from "./MapaCalor";
 import { Panel } from "./Panel";
 import { PanelDolar } from "./PanelDolar";
+import { BloqueCumbre } from "@/components/inversiones/Cumbre";
 import { Rankings } from "./Rankings";
 import { RefrescoAutomatico } from "./RefrescoAutomatico";
 import { EsqueletoNoticias, SeccionNoticias } from "./SeccionNoticias";
@@ -182,6 +183,8 @@ export async function DatosMercado({
           </Suspense>
         </Panel>
       )}
+
+      <BloqueCumbre className="max-lg:order-4" />
 
       <Panel titulo="Noticias" className="max-lg:order-5">
         <Suspense fallback={<EsqueletoNoticias />}>

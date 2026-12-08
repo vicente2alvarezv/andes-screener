@@ -570,6 +570,23 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
 - Lista y no barras: en 12 meses las 7 AFP rentaron negativo en el fondo C, y con barras por valor
   absoluto la más larga habría sido la peor. Solo cifras de la Superintendencia; si falta, "—".
 
+### D53 · Cumbre, mucho más visible en Andes (2026-12-08)
+
+- Pedido de la persona: "en el screener publicita mucho más el negocio de Cumbre" y mejorar un poco
+  la estética. Se aplicó directo (regla de trabajo del 2026-12-07).
+- Una sola pieza, `components/inversiones/Cumbre.tsx`, con el ámbar de Cumbre (`--cumbre`,
+  oklch 0.84 0.13 72; en tema claro el texto se oscurece para leerse). Lo azul sigue siendo de
+  Andes; el ámbar solo marca lo que lleva a Cumbre.
+- El menú dice "Cumbre" (antes "Mis inversiones"/"Invertir") con su marca; el id sigue siendo
+  `inversiones` para no romper el atajo M ni `/mis-inversiones`.
+- Bloque grande entre Rankings y Noticias en Chile y EE.UU., y en Futuros, Fondos y AFP: qué hace
+  en tres puntos, "Abrir Cumbre" y un dibujo de la curva del riesgo al sumar empresas, sin cifras
+  (los números reales viven en Cumbre).
+- Tarjeta "Llévalo a Cumbre" en cada ficha de acción (`chile:TICKER`, `internacional:TICKER`), en
+  cada fondo (`fondo:RUN`) y en la página de cada AFP (abre Cumbre, sin agregar nada).
+- Textos dentro del límite de la CMF: describen lo que hace la herramienta ("baja el riesgo propio
+  de cada empresa", "mira qué habría pasado"), nunca qué comprar ni que se ganará más.
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,

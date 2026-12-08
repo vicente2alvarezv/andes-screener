@@ -5,6 +5,7 @@ import type { ResumenAfp } from "@/lib/calculos/afp";
 import { obtenerDatosAfp, type DatosAfp as Datos } from "@/lib/datos/afp";
 import { formatearMontoAbreviado } from "@/lib/format";
 import { TIPOS_FONDO } from "@/lib/providers/sp-afp";
+import { BloqueCumbre } from "@/components/inversiones/Cumbre";
 import { Variacion } from "@/components/mercado/Variacion";
 import { AvisoAfp } from "./AvisoAfp";
 import { ExplicacionFondos } from "./ExplicacionFondos";
@@ -114,6 +115,7 @@ export async function DatosAfp() {
         }
         fechaComun={datos.fechaComun}
       />
+      <BloqueCumbre variante="afp" />
       <section aria-labelledby="las-afp" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 id="las-afp" className="text-xl font-semibold text-text">

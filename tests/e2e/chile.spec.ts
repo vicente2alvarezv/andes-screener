@@ -61,6 +61,11 @@ for (const [ruta, sector, ticker] of [
       "href",
       new RegExp(`finance.yahoo.com/quote/${ticker}`),
     );
+    // Cada ficha invita a llevar la acción a Cumbre (D53).
+    await expect(ficha.getByRole("link", { name: "Agregar a Cumbre" })).toHaveAttribute(
+      "href",
+      new RegExp(`/portafolio\\?agregar=${ruta.slice(1)}%3A${ticker}$`),
+    );
     await ficha.getByRole("button", { name: "Cerrar" }).click();
     await expect(ficha).toBeHidden();
 

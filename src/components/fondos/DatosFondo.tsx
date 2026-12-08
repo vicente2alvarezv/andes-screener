@@ -1,5 +1,6 @@
-import { ArrowLeft, ArrowUpRight, Plus } from "lucide-react";
-import { CUMBRE_ACEPTA_FONDOS, enlaceAgregar } from "@/config/mercados";
+import { ArrowLeft } from "lucide-react";
+import { CUMBRE_ACEPTA_FONDOS } from "@/config/mercados";
+import { TarjetaCumbre } from "@/components/inversiones/Cumbre";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -211,17 +212,12 @@ export async function DatosFondo({ run }: { run: string }) {
             {nombreFondoVisible(fondo.nombreLargo ?? fondo.nombre)}
           </h1>
         </div>
-        {CUMBRE_ACEPTA_FONDOS && (
-          <a
-            href={enlaceAgregar(`fondo:${fondo.run}`)}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            <Plus aria-hidden="true" className="size-4" strokeWidth={2.5} />
-            Agregar a mi portafolio en Cumbre
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          </a>
-        )}
       </header>
+
+      <TarjetaCumbre
+        clave={CUMBRE_ACEPTA_FONDOS ? `fondo:${fondo.run}` : undefined}
+        nombre={CUMBRE_ACEPTA_FONDOS ? "este fondo" : undefined}
+      />
 
       <AvisoCartera periodo={fondo.periodo} url={fondo.fuente.url} />
 
