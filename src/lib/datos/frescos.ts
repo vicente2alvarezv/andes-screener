@@ -5,7 +5,7 @@ import type { RespuestaMercado } from "./mercado";
 
 /**
  * Cada cuánto se renuevan los precios en vivo mientras la bolsa está abierta (D55, D56): los que
- * pide Cumbre con `?fresco=1` y los que la tabla de Andes pide cada segundo a `/api/precios`. Es
+ * pide Cumbre con `?fresco=1` y los que la tabla de Andes pide a `/api/precios` al mismo ritmo. Es
  * una sola petición por mercado a la cotización de Yahoo (todas las acciones juntas), sin importar
  * cuánta gente mire: 12 por minuto para EE.UU. y 4 para Chile. Chile va más lento porque Yahoo lo
  * entrega con unos 20 minutos de retraso y no cambia más que una vez por minuto.

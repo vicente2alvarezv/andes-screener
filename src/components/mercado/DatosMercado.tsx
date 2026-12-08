@@ -123,7 +123,7 @@ export async function DatosMercado({
   );
 
   return (
-    // Precios de la tabla y la ficha cada segundo; el resto, cada `refresco` segundos (D56).
+    // Precios de la tabla y la ficha cada 5 o 15 s; el resto, cada `refresco` segundos (D56).
     <PreciosEnVivo mercado={mercado}>
       <div className="flex flex-col gap-4">
         <RefrescoAutomatico cadaSegundos={refresco} pronto={actualizando} />

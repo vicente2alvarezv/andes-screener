@@ -4,7 +4,7 @@ import { preciosFrescosCacheados } from "@/lib/datos/mercado";
 /**
  * GET /api/precios?mercado=internacional
  * Solo el último precio y su hora de cada acción, para que la tabla de Andes los muestre en vivo
- * (D56). Es liviano porque la tabla lo pide cada segundo: la CDN de Vercel lo guarda 1 s y el
+ * (D56). La tabla lo pide cada 5 s (EE.UU.) o 15 s (Chile): la CDN de Vercel lo guarda 1 s y el
  * servidor pregunta a Yahoo una vez cada 5 s (EE.UU.) o 15 s (Chile), mire quien mire.
  */
 export async function GET(request: Request) {
