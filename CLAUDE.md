@@ -14,3 +14,14 @@
 - Antes de entregar: `pnpm check`, `pnpm build` y `pnpm test:e2e` en verde, y revisar en el
   navegador a 390 px y 1440 px.
 - Registrar decisiones no triviales en `DECISIONS.md`.
+
+## Cómo trabajar con la persona (pedido el 2026-12-07, vale también para Cumbre)
+
+1. **Aplica los cambios sin preguntar.** Cuando la persona pide o comenta algo, hazlo
+   directamente, sin mostrar antes alternativas para elegir, salvo que de verdad no se pueda
+   decidir sin ella. Publicar (push a `main`) sigue necesitando su sí, salvo que ella diga otra cosa.
+2. **Al terminar, un punteo de todo lo que cambiaste:** qué cambió y dónde se ve, en español de
+   Chile con tuteo y sin jerga, incluyendo lo que no quedó hecho o no se probó.
+3. **Antes de trabajar, revisa lo que cambiaron otras sesiones:** `git fetch` y `git log` en este
+   repo y en `C:\Users\vicho\dev\cumbre`, y el sitio publicado (andes-screener.vercel.app y
+   andes-portafolio.vercel.app). Revisa si algo de eso afecta lo tuyo.

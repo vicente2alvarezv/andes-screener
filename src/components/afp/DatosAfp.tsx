@@ -9,6 +9,7 @@ import { Variacion } from "@/components/mercado/Variacion";
 import { AvisoAfp } from "./AvisoAfp";
 import { ExplicacionFondos } from "./ExplicacionFondos";
 import { MapaAfp } from "./MapaAfp";
+import { TuAfp } from "./TuAfp";
 
 /** Tonos de los fondos de A (más acciones) a E (más bonos), para la barra de patrimonio. */
 export const COLOR_FONDO = {
@@ -98,6 +99,8 @@ export async function DatosAfp() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Primero tu AFP: antes había que pasar la explicación y el mapa para elegir una (D52). */}
+      <TuAfp afps={afps} rotulo={rentabilidad?.rotulos.doceMeses ?? null} />
       <ExplicacionFondos cartera={datos.cartera} />
       <MapaAfp
         afps={afps}

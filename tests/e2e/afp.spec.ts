@@ -13,7 +13,10 @@ test("desde el menú se llega a las AFP, se cambia de fondo y se abre una AFP", 
     page.getByRole("heading", { level: 2, name: "Cómo funcionan los fondos A a E" }),
   ).toBeVisible();
 
-  await page.getByRole("group", { name: "Fondo" }).getByRole("button", { name: "Fondo A" }).click();
+  await page
+    .getByRole("group", { name: "Fondo", exact: true })
+    .getByRole("button", { name: "Fondo A" })
+    .click();
   await expect(page).toHaveURL(/fondo=A/);
   await expect(
     page.getByRole("heading", { level: 2, name: "Las 7 AFP en el fondo A" }),
@@ -34,6 +37,23 @@ test("desde el menú se llega a las AFP, se cambia de fondo y se abre una AFP", 
     ).toBeVisible();
   }
   await expect(page.getByText(/Superintendencia de Pensiones/).first()).toBeVisible();
+});
+
+test("arriba se elige tu AFP y tu fondo y se ve su puesto entre las 7", async ({ page }) => {
+  await page.goto("/afp");
+  const tuAfp = page.getByRole("region", { name: "¿En qué AFP estás?" });
+  await tuAfp
+    .getByRole("group", { name: "Tu AFP" })
+    .getByRole("button", { name: "Habitat" })
+    .click();
+  await tuAfp.getByRole("group", { name: "Tu fondo" }).getByRole("button", { name: "A" }).click();
+  await expect(tuAfp.getByText(/Fondo A de Habitat, rentabilidad real en 12 meses/)).toBeVisible();
+  await expect(tuAfp.getByText(/Puesto \d de 7 entre las AFP en el fondo A/)).toBeVisible();
+  const puestos = tuAfp.getByRole("list", { name: "Puesto de cada AFP en tu fondo A" });
+  await expect(puestos.getByRole("listitem")).toHaveCount(7);
+  await expect(puestos.locator("[aria-current]")).toContainText("Habitat");
+  await tuAfp.getByRole("link", { name: "Ver todo de Habitat" }).click();
+  await expect(page).toHaveURL(/\/afp\/habitat$/);
 });
 
 test("una AFP que no existe muestra la página de no encontrado", async ({ page }) => {

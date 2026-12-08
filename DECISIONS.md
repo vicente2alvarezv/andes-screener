@@ -557,6 +557,17 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   silencio las claves que no conoce, el botón queda apagado (`CUMBRE_ACEPTA_FONDOS = false`)
   hasta que Cumbre avise que lo publicó; las invitaciones que solo llevan a /portafolio sí van.
 
+### D52 · /afp parte por "¿En qué AFP estás?" (2026-12-07, la persona eligió la C)
+
+- La persona sentía /afp "enredado": para ver una sola AFP había que pasar la explicación de los
+  fondos y el mapa de las 7. Se mostraron 3 alternativas (A: botones de AFP arriba; B: tarjetas
+  primero; C: elegir AFP y fondo) y eligió la C.
+- Arriba de todo: eliges tu AFP y tu fondo (parte en C) y ves su rentabilidad real en 12 meses,
+  su puesto entre las 7 en ese fondo, la lista ordenada y "Ver todo de <AFP>". El resto de la
+  página (explicación, mapa y tarjetas, ya aprobados) no cambia.
+- Lista y no barras: en 12 meses las 7 AFP rentaron negativo en el fondo C, y con barras por valor
+  absoluto la más larga habría sido la peor. Solo cifras de la Superintendencia; si falta, "—".
+
 ## Convenciones de código
 
 - Nombres del dominio en español, como en la especificación (`calcularVariacion`,
