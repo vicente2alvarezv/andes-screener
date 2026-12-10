@@ -632,6 +632,28 @@ valores: (number|null)[], cartera: {clave, porcentaje}[] }] }`.
   veces el mismo precio y gastaba el cupo de pedidos de Vercel: un pedido por pestaña abierta, que
   trae todas las acciones juntas.
 - Se mueven el precio y la variación de la tabla y de la ficha, con el brillo verde o rojo de §8.5.
+
+### D57 · ETF de EE.UU. en Andes y en las API de Cumbre (2026-12-10)
+
+- La persona invierte en ETF (por ejemplo NVDL, Nvidia 2x) y no aparecían. Se agregan 67 ETF
+  populares en `config/etfs-usa.ts`: índices, sectores, dividendos, bonos, materias primas, cripto,
+  países, apalancados e inversos. Todos verificados en Yahoo el 2026-12-10.
+- Van al final del universo de EE.UU., así que salen en todas las API que lee Cumbre
+  (`/api/cotizaciones`, `/api/retornos`, `/api/velas`, `/api/precios`, `fresco=1`) con los campos
+  nuevos `tipo: "accion" | "etf"` y `descripcion` (qué sigue, en una frase). Su `sector` es la
+  categoría ("ETF apalancado", "ETF bonos"…) y `capitalizacion` es `null`.
+- En el screener van aparte, en "ETFs populares", agrupados por tipo: el mapa en relieve, los
+  rankings y la tabla siguen siendo de acciones (un ETF no tiene tamaño de empresa). La ficha de un
+  ETF dice qué sigue y no muestra capitalización ni P/U.
+- Apalancados e inversos: frase neutra ("Busca el doble del movimiento diario de Nvidia; en varios
+  días puede alejarse del doble"), sin consejos (CMF).
+- Reparto pendiente: el día que un ETF paga un reparto grande, Yahoo ajusta el cierre anterior de la
+  cotización antes que la historia (AAPU marcaba −19,6 % un día que bajó 6,1 %). Si difieren más de
+  3 %, se ajustan los cierres anteriores por ese factor (`ajustarRepartoPendiente`, solo ETF).
+  Verificado: los 67 quedan a menos de medio punto de la variación del día que informa Yahoo.
+- Costo: EE.UU. pasa de 102 a 169 series por renovación (cada 3 min) y la cotización en lote lleva
+  169 símbolos. Sigue siendo una sola petición en lote para los precios en vivo.
+
   El mapa en relieve, los rankings y los indicadores siguen renovándose cada 2 o 3 minutos.
 
 ## Convenciones de código

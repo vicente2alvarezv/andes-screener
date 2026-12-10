@@ -56,6 +56,8 @@ function Historia({
   );
 }
 
+const ES_DE_EMPRESA = new Set(["Capitalización", "Precio / utilidad"]);
+
 interface FichaAccionProps {
   mercado: MercadoId;
   moneda: MonedaNativa;
@@ -96,7 +98,8 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
         ["Sorpresa", fila.sorpresa, formatearSigma],
         ["Mínimo 52 semanas", fila.minimo52, (v: number) => formatearPrecio(v, moneda)],
         ["Máximo 52 semanas", fila.maximo52, (v: number) => formatearPrecio(v, moneda)],
-      ]
+        // Un ETF no es una empresa: no tiene capitalización ni utilidades propias (D57).
+      ].filter(([titulo]) => fila.tipo !== "etf" || !ES_DE_EMPRESA.has(titulo as string))
     : [];
 
   return (
@@ -120,6 +123,9 @@ export function FichaAccion({ mercado, moneda, periodo, filas }: FichaAccionProp
               <p className="text-xs text-text-muted">
                 {fila.ticker} · {fila.sector}
               </p>
+              {fila.descripcion && (
+                <p className="mt-2 text-sm text-text-muted">{fila.descripcion}</p>
+              )}
             </div>
             <button
               type="button"

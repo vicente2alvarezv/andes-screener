@@ -2,6 +2,7 @@ import type { Empresa, MonedaNativa } from "@/types/mercado";
 import { INDICADORES_CHILE, INDICADORES_USA, type Indicador } from "./indicadores";
 import type { MercadoId } from "./mercados";
 import { SECTORES_CHILE, UNIVERSO_CHILE } from "./universo-chile";
+import { ETFS_USA } from "./etfs-usa";
 import { SECTORES_USA, UNIVERSO_USA } from "./universo-usa";
 
 /** Lo que cambia entre mercados. La página, los cálculos y los componentes son los mismos. */
@@ -31,7 +32,8 @@ export const DEFINICIONES: Record<MercadoId, DefinicionMercado> = {
     refresco: { abierta: 120, cerrada: 300 },
   },
   internacional: {
-    universo: UNIVERSO_USA,
+    // Las acciones y, al final, los ETF (D57): el screener los muestra aparte.
+    universo: [...UNIVERSO_USA, ...ETFS_USA],
     sectores: SECTORES_USA,
     indicadores: INDICADORES_USA,
     moneda: "USD",

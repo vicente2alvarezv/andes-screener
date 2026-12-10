@@ -282,9 +282,10 @@ async function calcularMercado(
       aproximada,
       sorpresa,
     })),
+    // El mapa en relieve es solo de acciones: un ETF no tiene tamaño de empresa (D57).
     plato: calcularPlato(
-      universo,
-      series,
+      universo.filter((e) => e.tipo !== "etf"),
+      series.filter((_, i) => universo[i]!.tipo !== "etf"),
       fundamentales,
       // El primer indicador de cada mercado es su índice.
       indicadores[0] ? { definicion: indicadores[0], serie: seriesIndicadores[0] ?? null } : null,

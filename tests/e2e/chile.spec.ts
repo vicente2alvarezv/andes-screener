@@ -57,6 +57,23 @@ test("/api/precios entrega solo precio y hora, y la CDN lo guarda 1 segundo", as
   expect(Number.isNaN(Date.parse(hora))).toBe(false);
 });
 
+test("EE.UU. muestra los ETF aparte y NVDL abre su ficha con el botón a Cumbre", async ({
+  page,
+}) => {
+  await page.goto("/internacional");
+  const etfs = page.getByRole("region", { name: /^ETFs populares/ });
+  await expect(etfs.getByRole("heading", { name: "Apalancados" })).toBeVisible({ timeout: 30_000 });
+  await etfs.locator('[data-accion="NVDL"]').click();
+  const ficha = page.getByRole("dialog");
+  await expect(ficha.getByText("Busca el doble del movimiento diario de Nvidia")).toBeVisible();
+  await expect(ficha.getByRole("link", { name: "Agregar a Cumbre" })).toHaveAttribute(
+    "href",
+    /\/portafolio\?agregar=internacional%3ANVDL$/,
+  );
+  // Un ETF no es una empresa: sin capitalización ni P/U.
+  await expect(ficha.getByText("Capitalización")).toHaveCount(0);
+});
+
 test("la sección de noticias explica cómo elige", async ({ page }) => {
   await page.goto("/chile");
   const noticias = page.getByRole("region", { name: "Noticias" });

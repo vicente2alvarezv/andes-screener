@@ -21,6 +21,7 @@ import { FichaAccion } from "./FichaAccion";
 import { MapaCalor } from "./MapaCalor";
 import { Panel } from "./Panel";
 import { PanelDolar } from "./PanelDolar";
+import { ListaEtfs } from "./ListaEtfs";
 import { PreciosEnVivo } from "./PreciosEnVivo";
 import { BloqueCumbre } from "@/components/inversiones/Cumbre";
 import { Rankings } from "./Rankings";
@@ -56,7 +57,10 @@ export async function DatosMercado({
   const orden = leerOrden(params.get("orden"));
   const sector = leerSector(params.get("sector"), sectores);
 
-  const datos = await obtenerMercado(mercado, periodo, moneda);
+  // Los ETF (D57) van en su propia sección: el mapa, los rankings y la tabla son de acciones.
+  const todo = await obtenerMercado(mercado, periodo, moneda);
+  const datos = { ...todo, filas: todo.filas.filter((f) => f.tipo !== "etf") };
+  const etfs = todo.filas.filter((f) => f.tipo === "etf");
   // Instante de esta respuesta (la página ya es dinámica): para decir "hoy" o "ayer".
   const ahora = datos.generadoEn;
   const filasTabla = filtrarPorSector(datos.filas, sector);
@@ -131,7 +135,7 @@ export async function DatosMercado({
           mercado={mercado}
           moneda={moneda}
           periodo={NOMBRE_PERIODO[periodo]}
-          filas={datos.filas.map(paraFicha)}
+          filas={todo.filas.map(paraFicha)}
         />
         <Relieve
           seccion={mercado}
@@ -156,6 +160,15 @@ export async function DatosMercado({
             {datos.plato.aproximadas[PERIODOS.indexOf(periodo)] &&
               " Algunos cambios son aproximados (≈ en la tabla)."}
             {sinTamano.length > 0 && ` Sin tamaño informado: ${sinTamano.join(", ")}.`}
+            {etfs.length > 0 && (
+              <>
+                {" "}
+                <a href="#etfs" className="font-medium text-primary hover:underline">
+                  Ver los {etfs.length} ETF
+                </a>
+                , que van en su propia sección.
+              </>
+            )}
           </p>
           {selectorColor}
         </div>
@@ -217,6 +230,14 @@ export async function DatosMercado({
             hrefOrden={(valor) => hrefConParam(ruta, params, "orden", valor, "capitalizacion_desc")}
           />
         </Panel>
+
+        {etfs.length > 0 && (
+          <div id="etfs" className="scroll-mt-24 max-lg:order-7">
+            <Panel titulo={`ETFs populares · ${etfs.length}`}>
+              <ListaEtfs filas={etfs} moneda={moneda} />
+            </Panel>
+          </div>
+        )}
       </div>
     </PreciosEnVivo>
   );

@@ -10,8 +10,14 @@ export interface Empresa {
   nombreCorto: string;
   sector: string;
   /** Bolsa de EE.UU. donde cotiza, para el enlace a Google Finance. */
-  bolsa?: "NASDAQ" | "NYSE";
+  bolsa?: "NASDAQ" | "NYSE" | "NYSEARCA" | "BATS";
+  /** Acción (por omisión) o ETF (D57). */
+  tipo?: TipoInstrumento;
+  /** Qué sigue un ETF, en una frase. */
+  descripcion?: string;
 }
+
+export type TipoInstrumento = "accion" | "etf";
 
 export interface Sesion {
   fecha: string;

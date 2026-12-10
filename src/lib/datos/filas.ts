@@ -3,7 +3,7 @@ import { convertirSerie, type TiposDeCambio } from "@/lib/calculos/monedas";
 import { calcularSorpresa, volumenRelativo } from "@/lib/calculos/sorpresa";
 import { calcularVariacion, type Tramo } from "@/lib/calculos/variaciones";
 import type { Fundamentales, SerieDiaria } from "@/lib/providers/tipos";
-import type { Empresa, Moneda, MonedaNativa, Sesion } from "@/types/mercado";
+import type { Empresa, Moneda, MonedaNativa, Sesion, TipoInstrumento } from "@/types/mercado";
 
 export type MotivoSinDato =
   | "fuente-no-disponible"
@@ -21,6 +21,10 @@ export interface FilaVariacion {
   nombre: string;
   nombreCorto: string;
   sector: string;
+  /** Acción o ETF (D57): los ETF van aparte en el screener. */
+  tipo: TipoInstrumento;
+  /** Qué sigue un ETF, en una frase; `null` en las acciones. */
+  descripcion: string | null;
   /** Precio en la moneda nativa (en la tabla nunca se convierte, ver idea 3). */
   precio: number | null;
   horaPrecio: string | null;
@@ -75,6 +79,33 @@ function montoDelTramo(sesiones: readonly Sesion[], tramo: Tramo): number {
     .reduce((suma, s) => suma + s.cierre * s.volumen, 0);
 }
 
+/** Diferencia desde la que un cierre anterior distinto se toma como un reparto aún no ajustado. */
+const UMBRAL_REPARTO = 0.03;
+
+/**
+ * Reparto que Yahoo todavía no ajusta en la historia (D57). El día que un ETF paga un reparto
+ * grande (los apalancados lo hacen en diciembre), la cotización ya trae el cierre anterior ajustado
+ * pero la historia no: AAPU mostraba −19,6 % un día en que bajó 6,1 %. Si el cierre anterior
+ * oficial difiere más de 3 % del penúltimo cierre de la historia, se ajustan los cierres anteriores
+ * por ese factor, como Yahoo lo hará después. Antes de la apertura (el último cierre de la historia
+ * es el cierre anterior oficial) no se toca nada. Función pura.
+ */
+export function ajustarRepartoPendiente(
+  sesiones: readonly Sesion[],
+  cierreAnterior: number | null,
+): readonly Sesion[] {
+  const ultima = sesiones.at(-1);
+  const penultima = sesiones.at(-2);
+  if (!cierreAnterior || cierreAnterior <= 0 || !ultima || !penultima) return sesiones;
+  // El último cierre ya es el cierre anterior oficial: hoy no hay barra todavía.
+  if (Math.abs(ultima.cierre / cierreAnterior - 1) < 0.005) return sesiones;
+  const factor = cierreAnterior / penultima.cierre;
+  if (Math.abs(factor - 1) <= UMBRAL_REPARTO) return sesiones;
+  return sesiones.map((s, i) =>
+    i === sesiones.length - 1 ? s : { ...s, cierreAjustado: s.cierreAjustado * factor },
+  );
+}
+
 /** Arma la fila de una acción a partir de su serie (o `null` si la fuente falló). Función pura. */
 export function calcularFila(
   empresa: Empresa,
@@ -90,6 +121,8 @@ export function calcularFila(
     nombre: empresa.nombre,
     nombreCorto: empresa.nombreCorto,
     sector: empresa.sector,
+    tipo: empresa.tipo ?? "accion",
+    descripcion: empresa.descripcion ?? null,
     precio: serie?.sesiones.at(-1)?.cierre ?? null,
     horaPrecio: serie?.horaUltimoPrecio ?? null,
     capitalizacion: fundamentales?.capitalizacion ?? null,
@@ -114,7 +147,10 @@ export function calcularFila(
 
   if (!serie) return vacia("fuente-no-disponible");
 
-  let sesiones = serie.sesiones;
+  let sesiones =
+    empresa.tipo === "etf"
+      ? ajustarRepartoPendiente(serie.sesiones, fundamentales?.cierreAnterior ?? null)
+      : serie.sesiones;
   if (conversion.origen !== conversion.destino) {
     if (!conversion.tipos) return vacia("sin-tipo-de-cambio");
     sesiones = convertirSerie(sesiones, conversion.origen, conversion.destino, conversion.tipos);
@@ -149,6 +185,8 @@ export type FilaFicha = Pick<
   | "bolsa"
   | "nombre"
   | "sector"
+  | "tipo"
+  | "descripcion"
   | "precio"
   | "horaPrecio"
   | "variacion"
@@ -169,6 +207,8 @@ export function paraFicha(f: FilaVariacion): FilaFicha {
     bolsa: f.bolsa,
     nombre: f.nombre,
     sector: f.sector,
+    tipo: f.tipo,
+    descripcion: f.descripcion,
     precio: f.precio,
     horaPrecio: f.horaPrecio,
     variacion: f.variacion,
